@@ -1,4 +1,4 @@
-# Night planner
+# Blue Dot Dark Sky Planner
 
 A phone- and tablet-friendly planner for deep-sky astrophotography nights.
 

@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Night planner</title>
+<title>Blue Dot Dark Sky Planner</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Blue Dot">
 <meta name="claude:search" content="A deep-sky astrophotography night planner for phone and iPad. Pick a site, date, telescope and camera to see the darkness window, moon, cloud forecast, a GO / MARGINAL / NO-GO call, a simple frame-versus-object size diagram with angle units explained, a sky position chart with compass directions, live multi-model cloud forecasts, a rig check for seeing, payload, guiding and filter fit, meridian flip times and dithering advice, and a ranked list of targets with framing, filter, sub count and calibration suggestions. Similar to an imaging session planner or observing planner with a red night mode on by default to protect dark adaptation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,6 +15,10 @@
 :root{--s0:#5a7f8a;--s1:#2f5865;--s2:#1a3d48;--s3:var(--go);--cl:232,244,242}
 :root.red{--bg:#000;--bg2:#0d0000;--bg3:#1a0000;--ink:#d83a2a;--mut:#8a2218;--acc:#e0402e;--go:#f05038;--mid:#b0301f;--no:#7a1a10;--line:#2a0603;--s0:#3a0905;--s1:#260603;--s2:#160302;--s3:#a8281a;--cl:200,50,35}
 :root.red img,:root.red svg{filter:none}
+.brand{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.brand img{width:44px;height:44px;border-radius:10px}
+.brand b{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(18px,4.5vw,26px);letter-spacing:.2px}.brand small{display:block;color:var(--mut);font-size:13px}
+:root.red .brand img{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-45deg) brightness(.65)}
+.conf{font-family:Archivo,sans-serif;font-weight:700;font-size:18px;margin-top:6px;color:var(--mut)}.conf.HIGH{color:var(--go)}.conf.MEDIUM{color:var(--mid)}.conf.LOW{color:var(--no)}
 :root.red .call.NO-GO{text-decoration:underline;text-decoration-thickness:4px}
 :root.red button.on{color:#000}
 *{box-sizing:border-box;min-width:0}
@@ -68,6 +75,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 </head>
 <body>
 <header><div class="wrap">
+  <div class="brand"><img src="logo.svg" alt=""><div><b>Blue Dot Dark Sky Planner</b><small>A field guide for deep-sky nights</small></div></div>
   <div class="top">
     <h1 id="ttl">Tonight's plan</h1>
     <div class="ctl">
@@ -78,6 +86,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   </div>
   <div class="verdict">
     <div class="call" id="call">…</div>
+    <div class="conf" id="conf"></div>
     <ul class="why" id="why"><li>Working out the sky…</li></ul>
   </div>
   <div class="facts" id="facts"></div>
@@ -88,7 +97,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     <div class="leg"><span></span><div class="tlab" id="tlab"></div></div>
     <p class="note" id="wxnote"></p>
     <div class="ctl"><button id="fcref">Refresh forecast</button><span class="note" id="fcmsg"></span></div>
-    <div class="ctl"><label>Cloud level by hand (used only without a live forecast)<select id="mcloud"><option value="">Not entered</option><option value="5">Clear (0–10%)</option><option value="20">Mostly clear (10–30%)</option><option value="45">Partly cloudy (30–60%)</option><option value="75">Mostly cloudy (60–90%)</option><option value="95">Overcast</option></select></label><a id="lco" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Outside</a><a class="pill" href="https://www.astrospheric.com" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Astrospheric</a><a id="lnws" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">NWS sky cover</a><a class="pill" href="https://www.meteoblue.com/en/weather/outdoorsports/seeing" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Meteoblue seeing</a><a class="pill" href="https://www.cleardarksky.com/csk/" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Sky Charts</a></div>
+    <div class="ctl"><label>No live forecast here? Set the cloud level yourself from Clear Outside or Astrospheric<select id="mcloud"><option value="">Not entered</option><option value="5">Clear (0–10%)</option><option value="20">Mostly clear (10–30%)</option><option value="45">Partly cloudy (30–60%)</option><option value="75">Mostly cloudy (60–90%)</option><option value="95">Overcast</option></select></label><a id="lco" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Outside</a><a class="pill" href="https://www.astrospheric.com" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Astrospheric</a><a id="lnws" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">NWS sky cover</a><a class="pill" href="https://www.meteoblue.com/en/weather/outdoorsports/seeing" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Meteoblue seeing</a><a class="pill" href="https://www.cleardarksky.com/csk/" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Sky Charts</a></div>
   </div>
 </div></header>
 
@@ -434,7 +443,7 @@ function render(){
    else why.push(`Clouds average about ${r0(FS.cc)}% during darkness across ${FS.per.length} weather models.`);
    if(FS.out)why.push(`${FS.out.p.nm} is the outlier (${r0(FS.out.p.cc)}%); the other ${FS.out.n} models agree around ${r0(FS.out.om)}%, so the call follows them.`);
    if(FS.cs>=40){worse('MARGINAL');why.push(`The models disagree a lot (${r0(Math.min(...FS.per.map(p=>p.cc)))}% to ${r0(Math.max(...FS.per.map(p=>p.cc)))}%). Treat the forecast as uncertain and check again closer to dusk.`)}
-   why.push(`Forecast confidence: ${FS.conf.toUpperCase()}. ${FS.lead<=36?'For tonight, HRRR counts most, then ECMWF':'More than a day and a half out, ECMWF counts most, then GFS'}.${FS.lead>60?' Cloud forecasts this far ahead are rough; check again the day of.':''}`);
+   why.push(`${FS.lead<=36?'For tonight, HRRR counts most, then ECMWF':'More than a day and a half out, ECMWF counts most, then GFS'}.${FS.lead>60?' Cloud forecasts this far ahead are rough; check again the day of.':''}`);
    if(FS.hi!=null&&FS.cc>L.cgo&&FS.hi>FS.lo+30&&FS.hi>FS.mi+30)why.push('Most of it is high cloud, which is often thin. Bright targets with narrowband filters may still work.');
    if(FS.nw!=null)why.push(`NWS official sky cover: about ${r0(FS.nw)}%.`);
    if(FS.pp>L.rain){worse('NO-GO');why.push(`Rain or snow chance up to ${FS.pp}%.`)}
@@ -449,6 +458,8 @@ function render(){
   else why.push(`You entered about ${mc}% cloud.`)}
  $('call').textContent=call;$('call').className='call '+call;
  $('why').innerHTML=why.map(w=>`<li>${esc(w)}</li>`).join('');
+ {const ce=$('conf');ce.className='conf'+(FS?' '+FS.conf.toUpperCase():'');ce.textContent=FS?`Forecast confidence: ${FS.conf.toUpperCase()}`:(N.dark.length?'Forecast confidence: no live forecast':'');
+  $('mcloud').closest('.ctl').style.display=FS?'none':''}
  const mr=N.s.filter(x=>x.ma>0);
  $('facts').innerHTML=[[fmt(N.sunset),'Sunset'],[N.dark0?fmt(N.dark0):'none','Dark from'],[N.dark1?fmt(N.dark1):'none','Dark until'],[fmt(N.sunrise),'Sunrise'],[mp+'%','Moon lit'],[good[0]?esc(good[0].t[0]):'none','Top target']].map(f=>`<div class="fact"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
 

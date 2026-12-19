@@ -286,6 +286,13 @@ const MODELS=[['gfs_seamless','GFS / HRRR'],['ecmwf_ifs025','ECMWF'],['icon_seam
 let FC={},fcMsg='';try{FC=JSON.parse(localStorage.getItem('np_fc')||'{}')}catch(e){}
 const med=a=>{const v=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);return v.length?(v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2):null};
 const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+function fcStatus(f){
+ const ago=Math.round((Date.now()-f.at)/60000),when=new Date(f.at).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+ const agoT=ago<1?'just now':ago<60?ago+' min ago':ago<1440?Math.round(ago/60)+' h ago':Math.round(ago/1440)+' days ago';
+ const got=MODELS.filter(([id])=>f.m[id]&&f.m[id].cc.length).map(m=>m[1]);
+ const src=`Open-Meteo (${got.join(', ')||'no models'})`+(f.nws?' + NWS sky cover':'; NWS not available');
+ const old=ago>180?' OLD FORECAST: tap Refresh when you have signal.':'';
+ return `Forecast downloaded ${when} (${agoT}) from ${src}.${old} Brighter bars mean more cloud.`}
 async function fetchFC(force){
  const st=site(),k=st.id,c=FC[k];
  if(!force&&c&&Date.now()-c.at<30*60000){render();return}
@@ -445,7 +452,7 @@ function render(){
   if(f){for(const [id,nm] of MODELS){const m=f.m[id];if(!m||!m.cc.length)continue;rowsH.push(`<div class="leg"><span>${esc(nm)}</span><div class="row">${mk(f.t.map((t,i)=>[t,t+3600000,m.cc[i],`${m.cc[i]}% cloud (low ${m.lo[i]}, mid ${m.mi[i]}, high ${m.hi[i]})`]))}</div></div>`)}
    if(f.nws)rowsH.push(`<div class="leg"><span>NWS</span><div class="row">${mk(f.nws.v.map(([t0,t1,v])=>[t0,t1,v,v+'% sky cover (NWS)']))}</div></div>`)}
   $('rmodels').innerHTML=rowsH.join('');
-  $('fcmsg').textContent=fcMsg||(f?`Updated ${new Date(f.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}. Brighter bars mean more cloud.`:'');}
+  $('fcmsg').textContent=fcMsg||(f?fcStatus(f):'');}
  const ticks=[];for(let i=0;i<=4;i++)ticks.push(`<span>${fmt(a+span*i/4)}</span>`);$('tlab').innerHTML=ticks.join('');
   $('wxnote').textContent=FC[st.id]?'Sky bar: the brightest segment is astronomical darkness. Each cloud row is one weather model; where they agree, trust the forecast more. Tap or hover a bar for low, mid and high cloud.':'Sky bar: the brightest segment is astronomical darkness.';
  $('lnws').href=`https://forecast.weather.gov/MapClick.php?lat=${st.lat.toFixed(2)}&lon=${st.lon.toFixed(2)}&FcstType=graphical`;

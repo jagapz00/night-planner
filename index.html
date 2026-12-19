@@ -131,8 +131,9 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <details><summary>How the call is made</summary>
   <ul class="note">
     <li>NO-GO when there is no astronomical darkness, no target clears your minimum altitude, forecast average cloud is above your NO-GO limit, or rain chance passes your limit.</li>
-    <li>MARGINAL when clouds are between your two limits, gusts exceed your limit, temperature drops below your cold limit, or the forecast doesn't cover the whole dark window.</li>
-    <li>Clouds, wind, rain, temperature and dew come from Open-Meteo (four weather models: GFS/HRRR, ECMWF, ICON, GEM) plus the NWS official sky cover, fetched when you open the page or tap Refresh and kept for 30 minutes. The call uses the median of the models. Without a live forecast you can pick the cloud level by hand. For seeing and transparency, check Astrospheric or Meteoblue.</li>
+    <li>MARGINAL when clouds are between your two limits, gusts exceed your limit, temperature drops below your cold limit, the models truly disagree (40 points or more apart, not counting a single outlier), or the forecast doesn't cover the whole dark window.</li>
+    <li>Model weights (a judgment call, not measured): for tonight HRRR 3, ECMWF 2, ICON 1.5, GEM 1; beyond about 36 hours ECMWF 3, GFS 2, ICON 1.5, GEM 1. If one model is 35+ points away from the others and they agree with each other, it is named as the outlier and left out. Confidence is HIGH when the models are within 25 points and the night is within about 30 hours, LOW when they are 40+ apart or the night is more than 2.5 days out, MEDIUM otherwise. Your own night logs can later replace these weights with measured ones.</li>
+    <li>Clouds, wind, rain, temperature and dew come from Open-Meteo (four weather models: GFS/HRRR, ECMWF, ICON, GEM) plus the NWS official sky cover, fetched when you open the page or tap Refresh and kept for 30 minutes. The call uses a weighted average of the models (see weights above). Without a live forecast you can pick the cloud level by hand. For seeing and transparency, check Astrospheric or Meteoblue.</li>
     <li>Sun and moon positions use low-precision formulas, good to roughly a few minutes for rise and set times.</li>
     <li>Estimated subs assume about 10% lost to dithering, meridian flip and refocus. That figure is an assumption.</li>
     <li>"Your data so far" and the dark library come from your private profile, if it includes them.</li>
@@ -315,11 +316,18 @@ function fcStats(N){
  const w0=Math.max(N.dark0,Date.now()-3600000);if(w0>=N.dark1)return null;
  const idx=f.t.map((t,i)=>t+3600000>w0&&t<=N.dark1?i:-1).filter(i=>i>=0);if(!idx.length)return null;
  const per=MODELS.map(([id,nm])=>{const m=f.m[id];if(!m||!m.cc.length)return null;const pick=a=>idx.map(i=>a[i]);
-  return {nm,cc:avg(pick(m.cc)),lo:avg(pick(m.lo)),mi:avg(pick(m.mi)),hi:avg(pick(m.hi)),gu:Math.max(...pick(m.gu).filter(x=>!isNaN(x))),pp:Math.max(-1,...pick(m.pp).filter(x=>x!=null)),tp:Math.min(...pick(m.tp).filter(x=>!isNaN(x))),sp:Math.min(...idx.map(i=>m.tp[i]-m.dp[i]).filter(x=>!isNaN(x)))}}).filter(x=>x&&x.cc!=null);
+  return {id,nm,cc:avg(pick(m.cc)),lo:avg(pick(m.lo)),mi:avg(pick(m.mi)),hi:avg(pick(m.hi)),gu:Math.max(...pick(m.gu).filter(x=>!isNaN(x))),pp:Math.max(-1,...pick(m.pp).filter(x=>x!=null)),tp:Math.min(...pick(m.tp).filter(x=>!isNaN(x))),sp:Math.min(...idx.map(i=>m.tp[i]-m.dp[i]).filter(x=>!isNaN(x)))}}).filter(x=>x&&x.cc!=null);
  if(!per.length)return null;
  let nw=null;if(f.nws){const v=f.nws.v.filter(([a,b])=>b>w0&&a<N.dark1).map(x=>x[2]);nw=avg(v)}
  const last=f.t[idx[idx.length-1]]+3600000,cover=Math.min(1,(last-w0)/(N.dark1-w0));
- return {per,nw,cc:med(per.map(p=>p.cc)),spread:Math.max(...per.map(p=>p.cc))-Math.min(...per.map(p=>p.cc)),gu:med(per.map(p=>p.gu)),pp:Math.max(...per.map(p=>p.pp)),tp:med(per.map(p=>p.tp)),sp:med(per.map(p=>p.sp)),lo:med(per.map(p=>p.lo)),mi:med(per.map(p=>p.mi)),hi:med(per.map(p=>p.hi)),cover,at:f.at}}
+ const lead=((w0+N.dark1)/2-Date.now())/3600000;
+ const W=lead<=36?{gfs_seamless:3,ecmwf_ifs025:2,icon_seamless:1.5,gem_seamless:1}:{ecmwf_ifs025:3,gfs_seamless:2,icon_seamless:1.5,gem_seamless:1};
+ per.forEach(p=>p.w=W[p.id]||1);
+ const wavg=a=>{const v=a.filter(p=>p.cc!=null);const sw=v.reduce((x,p)=>x+p.w,0);return v.reduce((x,p)=>x+p.cc*p.w,0)/sw};
+ let out=null;if(per.length>=3){for(const p of per){const o=per.filter(q=>q!==p),om=wavg(o),os=Math.max(...o.map(q=>q.cc))-Math.min(...o.map(q=>q.cc));if(Math.abs(p.cc-om)>=35&&os<25&&(!out||Math.abs(p.cc-om)>out.d))out={p,d:Math.abs(p.cc-om),om,n:o.length}}}
+ const core=out?per.filter(p=>p!==out.p):per,cs=Math.max(...core.map(p=>p.cc))-Math.min(...core.map(p=>p.cc));
+ const conf=(cs>=40||lead>60)?'low':(cs<25&&lead<=30)?'high':'medium';
+ return {per,nw,lead,out,conf,cs,cc:out?out.om:wavg(per),spread:Math.max(...per.map(p=>p.cc))-Math.min(...per.map(p=>p.cc)),gu:med(per.map(p=>p.gu)),pp:Math.max(...per.map(p=>p.pp)),tp:med(per.map(p=>p.tp)),sp:med(per.map(p=>p.sp)),lo:med(per.map(p=>p.lo)),mi:med(per.map(p=>p.mi)),hi:med(per.map(p=>p.hi)),cover,at:f.at}}
 
 // ---- framing diagram: camera frame (rectangle) vs object (ellipse) vs Moon (dashed, 31')
 function frameSVG(t,fw,fhh,mini){
@@ -424,7 +432,9 @@ function render(){
    if(FS.cc>L.cno){worse('NO-GO');why.push(`Clouds average about ${r0(FS.cc)}% during darkness across ${FS.per.length} weather models (your NO-GO limit is ${L.cno}%).`)}
    else if(FS.cc>L.cgo){worse('MARGINAL');why.push(`Clouds average about ${r0(FS.cc)}% across the models, between your limits.`)}
    else why.push(`Clouds average about ${r0(FS.cc)}% during darkness across ${FS.per.length} weather models.`);
-   if(FS.spread>=40){worse('MARGINAL');why.push(`The models disagree a lot (${r0(Math.min(...FS.per.map(p=>p.cc)))}% to ${r0(Math.max(...FS.per.map(p=>p.cc)))}%). Treat the forecast as uncertain and check again closer to dusk.`)}
+   if(FS.out)why.push(`${FS.out.p.nm} is the outlier (${r0(FS.out.p.cc)}%); the other ${FS.out.n} models agree around ${r0(FS.out.om)}%, so the call follows them.`);
+   if(FS.cs>=40){worse('MARGINAL');why.push(`The models disagree a lot (${r0(Math.min(...FS.per.map(p=>p.cc)))}% to ${r0(Math.max(...FS.per.map(p=>p.cc)))}%). Treat the forecast as uncertain and check again closer to dusk.`)}
+   why.push(`Forecast confidence: ${FS.conf.toUpperCase()}. ${FS.lead<=36?'For tonight, HRRR counts most, then ECMWF':'More than a day and a half out, ECMWF counts most, then GFS'}.${FS.lead>60?' Cloud forecasts this far ahead are rough; check again the day of.':''}`);
    if(FS.hi!=null&&FS.cc>L.cgo&&FS.hi>FS.lo+30&&FS.hi>FS.mi+30)why.push('Most of it is high cloud, which is often thin. Bright targets with narrowband filters may still work.');
    if(FS.nw!=null)why.push(`NWS official sky cover: about ${r0(FS.nw)}%.`);
    if(FS.pp>L.rain){worse('NO-GO');why.push(`Rain or snow chance up to ${FS.pp}%.`)}

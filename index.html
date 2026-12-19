@@ -26,6 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(30px,6vw,46px);font-weight:800}
 h2{font-size:22px;font-weight:700;margin-bottom:12px}
+details.panel{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:14px}details.panel>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}details.panel>summary::-webkit-details-marker{display:none}details.panel>summary h2{margin:0;font-size:19px}details.panel>summary h2::after{content:' ▸';color:var(--mut)}details.panel[open]>summary h2::after{content:' ▾'}details.panel[open]>summary{margin-bottom:12px}
 .wrap{max-width:1240px;margin:0 auto;padding:16px}
 header{background:var(--bg2);border-bottom:1px solid var(--line)}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
@@ -84,6 +85,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
       <label>Site<select id="site"></select></label>
       <label>Night of<input type="date" id="date"></label>
       <button id="red" aria-pressed="false">Red night mode</button>
+      <button id="gosetup">My setup</button><button id="golim">Limits</button>
     </div>
   </div>
   <div class="verdict">
@@ -105,54 +107,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 </div></header>
 
 <main class="wrap">
-<section>
-  <h2>Rig</h2>
-  <div class="rig">
-    <label>Scope<select id="scope"></select></label>
-    <label>Camera<select id="cam"></select></label>
-    <label>Filter<select id="filt"></select></label>
-    <label>Sub length (s)<input type="number" id="sub" min="10" max="900" step="10" value="180"></label>
-    <label>Mount<select id="mount"></select></label>
-    <label>Guide scope<select id="guide"></select></label>
-    <label>Seeing tonight<select id="seeing"><option value="1.5">Excellent (~1.5″)</option><option value="2.5">Good (~2.5″)</option><option value="3.5">Average (~3.5″)</option><option value="5">Poor (~5″)</option></select></label>
-  </div>
-  <p class="note" id="fov"></p>
-  <div class="det" id="rigchk" style="margin-top:10px"></div>
-  <div class="grid2" style="margin-top:12px;align-items:start"><div><label>Preview framing for<select id="ftgt"></select></label><p class="note" id="fnote"></p></div><div id="fbox"></div></div>
-</section>
-
-<section>
-  <h2>Targets for this night</h2>
-  <p class="note">Only good fits for this night, site and rig are shown, ranked by usable dark hours above your minimum altitude and adjusted for Moon and framing. Tap a target for details.</p>
-  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Target</th><th>Usable</th><th>Best window</th><th>Max alt</th><th>Moon sep</th><th>Framing</th><th>Est. subs</th><th>Your data so far</th></tr></thead><tbody></tbody></table></div>
-  <div id="hidn" style="margin-top:10px"></div>
-  <div id="det"></div>
-</section>
-
-<section>
-  <h2>Your limits</h2>
-  <div class="rig">
-    <label>Min altitude here (°)<input type="number" id="minalt" min="0" max="70" step="1"></label>
-    <label>GO if clouds ≤ (%)<input type="number" id="cgo" min="0" max="100" step="5"></label>
-    <label>NO-GO if clouds > (%)<input type="number" id="cno" min="0" max="100" step="5"></label>
-    <label>Max wind gust (mph)<input type="number" id="gust" min="0" max="60" step="1"></label>
-    <label>Max rain chance (%)<input type="number" id="rain" min="0" max="100" step="5"></label>
-    <label>Cold warning below (°F)<input type="number" id="cold" min="-40" max="50" step="1"></label>
-  </div>
-  <p class="note">These are starting defaults, not your confirmed limits. Changes are saved in this browser only.</p>
-  <details><summary>How the call is made</summary>
-  <ul class="note">
-    <li>NO-GO when there is no astronomical darkness, no target clears your minimum altitude, forecast average cloud is above your NO-GO limit, or rain chance passes your limit.</li>
-    <li>MARGINAL when clouds are between your two limits, gusts exceed your limit, temperature drops below your cold limit, the models truly disagree (40 points or more apart, not counting a single outlier), or the forecast doesn't cover the whole dark window.</li>
-    <li>Model weights (a judgment call, not measured): for tonight HRRR 3, ECMWF 2, ICON 1.5, GEM 1; beyond about 36 hours ECMWF 3, GFS 2, ICON 1.5, GEM 1. If one model is 35+ points away from the others and they agree with each other, it is named as the outlier and left out. Confidence is HIGH when the models are within 25 points and the night is within about 30 hours, LOW when they are 40+ apart or the night is more than 2.5 days out, MEDIUM otherwise. Your own night logs can later replace these weights with measured ones.</li>
-    <li>Clouds, wind, rain, temperature and dew come from Open-Meteo (four weather models: GFS/HRRR, ECMWF, ICON, GEM) plus the NWS official sky cover, fetched when you open the page or tap Refresh and kept for 30 minutes. The call uses a weighted average of the models (see weights above). Without a live forecast you can pick the cloud level by hand. For seeing and transparency, check Astrospheric or Meteoblue.</li>
-    <li>Sun and moon positions use low-precision formulas, good to roughly a few minutes for rise and set times.</li>
-    <li>Estimated subs assume about 10% lost to dithering, meridian flip and refocus. That figure is an assumption.</li>
-    <li>"Your data so far" and the dark library come from your private profile, if it includes them.</li>
-  </ul></details>
-</section>
-<section id="setup">
-  <h2>My setup</h2>
+<details class="panel" id="setup"><summary><h2>My setup</h2><span class="note" id="setsum"></span></summary>
   <p class="note" id="pstat"></p>
   <div class="ctl">
     <label style="display:inline-flex"><span class="pill" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">Load profile file</span><input type="file" id="pfile" accept=".json,application/json" hidden></label>
@@ -188,7 +143,52 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     </div>
     <button id="gsave" style="margin-top:10px">Save my gear</button>
   </details>
+</details>
+<details class="panel" id="limits"><summary><h2>Your limits</h2><span class="note" id="limsum"></span></summary>
+  <div class="rig">
+    <label>Min altitude here (°)<input type="number" id="minalt" min="0" max="70" step="1"></label>
+    <label>GO if clouds ≤ (%)<input type="number" id="cgo" min="0" max="100" step="5"></label>
+    <label>NO-GO if clouds > (%)<input type="number" id="cno" min="0" max="100" step="5"></label>
+    <label>Max wind gust (mph)<input type="number" id="gust" min="0" max="60" step="1"></label>
+    <label>Max rain chance (%)<input type="number" id="rain" min="0" max="100" step="5"></label>
+    <label>Cold warning below (°F)<input type="number" id="cold" min="-40" max="50" step="1"></label>
+  </div>
+  <p class="note">These are starting defaults, not your confirmed limits. Changes are saved in this browser only.</p>
+  <details><summary>How the call is made</summary>
+  <ul class="note">
+    <li>NO-GO when there is no astronomical darkness, no target clears your minimum altitude, forecast average cloud is above your NO-GO limit, or rain chance passes your limit.</li>
+    <li>MARGINAL when clouds are between your two limits, gusts exceed your limit, temperature drops below your cold limit, the models truly disagree (40 points or more apart, not counting a single outlier), or the forecast doesn't cover the whole dark window.</li>
+    <li>Model weights (a judgment call, not measured): for tonight HRRR 3, ECMWF 2, ICON 1.5, GEM 1; beyond about 36 hours ECMWF 3, GFS 2, ICON 1.5, GEM 1. If one model is 35+ points away from the others and they agree with each other, it is named as the outlier and left out. Confidence is HIGH when the models are within 25 points and the night is within about 30 hours, LOW when they are 40+ apart or the night is more than 2.5 days out, MEDIUM otherwise. Your own night logs can later replace these weights with measured ones.</li>
+    <li>Clouds, wind, rain, temperature and dew come from Open-Meteo (four weather models: GFS/HRRR, ECMWF, ICON, GEM) plus the NWS official sky cover, fetched when you open the page or tap Refresh and kept for 30 minutes. The call uses a weighted average of the models (see weights above). Without a live forecast you can pick the cloud level by hand. For seeing and transparency, check Astrospheric or Meteoblue.</li>
+    <li>Sun and moon positions use low-precision formulas, good to roughly a few minutes for rise and set times.</li>
+    <li>Estimated subs assume about 10% lost to dithering, meridian flip and refocus. That figure is an assumption.</li>
+    <li>"Your data so far" and the dark library come from your private profile, if it includes them.</li>
+  </ul></details>
+</details>
+<section>
+  <h2>Rig</h2>
+  <div class="rig">
+    <label>Scope<select id="scope"></select></label>
+    <label>Camera<select id="cam"></select></label>
+    <label>Filter<select id="filt"></select></label>
+    <label>Sub length (s)<input type="number" id="sub" min="10" max="900" step="10" value="180"></label>
+    <label>Mount<select id="mount"></select></label>
+    <label>Guide scope<select id="guide"></select></label>
+    <label>Seeing tonight<select id="seeing"><option value="1.5">Excellent (~1.5″)</option><option value="2.5">Good (~2.5″)</option><option value="3.5">Average (~3.5″)</option><option value="5">Poor (~5″)</option></select></label>
+  </div>
+  <p class="note" id="fov"></p>
+  <div class="det" id="rigchk" style="margin-top:10px"></div>
+  <div class="grid2" style="margin-top:12px;align-items:start"><div><label>Preview framing for<select id="ftgt"></select></label><p class="note" id="fnote"></p></div><div id="fbox"></div></div>
 </section>
+
+<section>
+  <h2>Targets for this night</h2>
+  <p class="note">Only good fits for this night, site and rig are shown, ranked by usable dark hours above your minimum altitude and adjusted for Moon and framing. Tap a target for details.</p>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Target</th><th>Usable</th><th>Best window</th><th>Max alt</th><th>Moon sep</th><th>Framing</th><th>Est. subs</th><th>Your data so far</th></tr></thead><tbody></tbody></table></div>
+  <div id="hidn" style="margin-top:10px"></div>
+  <div id="det"></div>
+</section>
+
 </main>
 
 <script>
@@ -374,7 +374,7 @@ function skySVG(t,N,st,i,L){
   text:`At ${fmt(x.t)}, ${t[0]} is ${ta<0?'below the horizon':`${Math.round(ta)}° up (${altWords(ta)}) toward the ${dir(tz)}, azimuth ${Math.round(tz)}°`}. ${ta>0&&ta<L.minalt?`That is under your ${L.minalt}° limit. `:''}Azimuth is the compass direction (0° north, 90° east); altitude is the height above the horizon (0° horizon, 90° overhead).`}
 }
 // ---- main render
-function render(){
+function render(){try{panelSum()}catch(e){}
  const st=site(),L=lim(),N=night(st,$('date').value),sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value],fi=+$('filt').value,sub=Math.max(10,+$('sub').value||180);
  const fw=cm[1]*3438/sc[1],fhh=cm[2]*3438/sc[1],scale=206.265*cm[3]/sc[1];
  $('fov').textContent=`Field of view ${fw.toFixed(0)}′ × ${fhh.toFixed(0)}′ (${(fw/60).toFixed(2)}° × ${(fhh/60).toFixed(2)}°), image scale ${scale.toFixed(2)}″/pixel${sc[2]?`, f/${sc[2]}`:''}.`;
@@ -568,9 +568,15 @@ $('site').addEventListener('change',()=>{persist();loadLim();fetchFC(false)});
 ['minalt','cgo','cno','gust','rain','cold'].forEach(id=>$(id).addEventListener('change',()=>{const k=site().id;S.lim[k]=S.lim[k]||{};S.lim[k][id]=+$(id).value;save();render()}));
 $('red').addEventListener('click',()=>{S.red=!S.red;document.documentElement.classList.toggle('red',S.red);$('red').classList.toggle('on',S.red);$('red').setAttribute('aria-pressed',String(S.red));save()});
 $('mcloud').addEventListener('change',()=>{S.mc=S.mc||{};const v=$('mcloud').value;if(v==='')delete S.mc[mkey()];else S.mc[mkey()]=+v;save();render()});
+function panelSum(){const L=lim();$('limsum').textContent=`${site().name}: min altitude ${L.minalt}°, GO ≤${L.cgo}% cloud, NO-GO >${L.cno}%, gusts ${L.gust} mph, rain ${L.rain}%, cold ${L.cold}°F`;
+ $('setsum').textContent=PROF?`${PROF.name||'Your'} profile loaded: ${(PROF.sites||[]).length} sites, ${SCOPES.length} scopes, ${CAMS.length-SMARTCAMS.size} cameras`:'No profile loaded yet: showing the demo site and the generic gear library'}
+const openP=id=>{const d=$(id);d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
+$('gosetup').addEventListener('click',()=>openP('setup'));$('golim').addEventListener('click',()=>openP('limits'));
+if(!PROF)$('setup').open=true;
 syncSee();loadLim();render();fetchFC(false);
 $('fcref').addEventListener('click',()=>fetchFC(true));
 }
+
 </script>
 </body>
 </html>

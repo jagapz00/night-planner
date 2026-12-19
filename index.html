@@ -31,6 +31,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(30px,6vw,46px);font-weight:800}
 h2{font-size:22px;font-weight:700;margin-bottom:12px}
+.tlsum{cursor:pointer;font-weight:600;padding:10px 0;color:var(--acc)}#tlist[open]>.tlsum.nosel{display:none}#det .det{margin-bottom:6px}
 details.panel{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:14px}details.panel>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}details.panel>summary::-webkit-details-marker{display:none}details.panel>summary h2{margin:0;font-size:19px}details.panel>summary h2::after{content:' ▸';color:var(--mut)}details.panel[open]>summary h2::after{content:' ▾'}details.panel[open]>summary{margin-bottom:12px}
 .wrap{max-width:1240px;margin:0 auto;padding:16px}
 header{background:var(--bg2);border-bottom:1px solid var(--line)}
@@ -192,9 +193,11 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <section>
   <h2>Targets for this night</h2>
   <p class="note">Only good fits for this night, site and rig are shown, ranked by usable dark hours above your minimum altitude and adjusted for Moon and framing. Tap a target for details.</p>
+  <div id="det"></div>
+  <details id="tlist" open><summary id="tlsum" class="tlsum"></summary>
   <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Target</th><th>Usable</th><th>Best window</th><th>Max alt</th><th>Moon sep</th><th>Framing</th><th>Est. subs</th><th>Your data so far</th></tr></thead><tbody></tbody></table></div>
   <div id="hidn" style="margin-top:10px"></div>
-  <div id="det"></div>
+  </details>
 </section>
 
 </main>
@@ -503,7 +506,9 @@ function render(){try{panelSum()}catch(e){}
  if($('tgl'))$('tgl').onclick=()=>{showAll=!showAll;render()};
  $('tbl').tBodies[0].innerHTML=list.slice(0,showAll?60:25).map((r,i)=>{const h=HIST[r.t[0]],hs=h?Object.entries(h).map(([c,v])=>`${v.toFixed(1)} h ${c}`).join(', '):'';
   return `<tr class="t${sel===r.t[0]?' sel':''}"${r.hide?' style="opacity:.55"':''} data-id="${esc(r.t[0])}" tabindex="0"><td><b>${esc(r.t[0])}</b> ${esc(r.t[1])}<br><span class="pill">${TYPE[r.t[5]]}</span> <span class="note">${esc(CON[r.t[0]]||'')}</span></td><td>${fh(r.hrs)}${r.broad&&N.illum>0.4?`<br><span class="note">${fh(r.mfh)} moon-free</span>`:''}</td><td>${fmt(r.w0)}–${fmt(r.w1)}</td><td>${Math.round(r.mx)}°</td><td class="${r.ms<30?'bad':r.ms<60?'warn':''}">${Math.round(r.ms)}°</td><td class="${r.fl[1]}">${r.fl[0]}${frameSVG(r.t,fw,fhh,true)}</td><td>${r.subs} × ${sub}s</td><td>${esc(hs)}</td></tr>`}).join('')||'<tr><td colspan="8">No targets clear your minimum altitude during darkness.</td></tr>';
- for(const tr of $('tbl').querySelectorAll('tr.t')){const go=()=>{sel=sel===tr.dataset.id?null:tr.dataset.id;skyI=null;if(sel){$('ftgt').value=sel;S.ftgt=sel;save()}render();if(sel)$('det').scrollIntoView({block:'nearest',behavior:'smooth'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
+ {const n=$('tbl').querySelectorAll('tr.t').length,ts=$('tlsum');ts.className='tlsum'+(sel?'':' nosel');ts.textContent=sel?($('tlist').open?`▾ Hide the target list`:`▸ Change target: show all ${n} targets`):'Target list';}
+ $('tlist').ontoggle=()=>{const n=$('tbl').querySelectorAll('tr.t').length;$('tlsum').textContent=sel?($('tlist').open?'▾ Hide the target list':`▸ Change target: show all ${n} targets`):'Target list'};
+ for(const tr of $('tbl').querySelectorAll('tr.t')){const go=()=>{sel=sel===tr.dataset.id?null:tr.dataset.id;skyI=null;if(sel){$('ftgt').value=sel;S.ftgt=sel;save()}$('tlist').open=!sel;render();if(sel)$('det').scrollIntoView({block:'start',behavior:'smooth'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
 
  // detail
  const r=rows.find(x=>x.t[0]===sel);
@@ -518,7 +523,7 @@ function render(){try{panelSum()}catch(e){}
  const h=HIST[r.t[0]],hk=h&&h[ck];
  const svgW=600,H=160,pts=r.curve.map((v,i)=>`${(i/(r.curve.length-1)*svgW).toFixed(1)},${(H-Math.max(0,v)/90*H).toFixed(1)}`).join(' ');
  const dx0=N.dark0?(N.dark0-N.t0)/(N.t1-N.t0)*svgW:0,dx1=N.dark1?(N.dark1-N.t0)/(N.t1-N.t0)*svgW:0,ly=H-L.minalt/90*H;
- $('det').innerHTML=`<div class="det"><h3 style="font-size:24px">${esc(r.t[0])} ${esc(r.t[1])}</h3><p class="note">${TYPE[r.t[5]]} in ${esc(CON[r.t[0]]||'')}, about ${r.t[4]}′ (${(r.t[4]/60).toFixed(2)}°) across. <a href="${wiki(r.t)}" style="color:var(--acc)">Read about it on Wikipedia</a>.<br> Altitude from noon to noon; shaded area is darkness, dashed line your ${L.minalt}° limit.</p>
+ $('det').innerHTML=`<div class="det"><button id="detx" style="float:right">✕ Close</button><h3 style="font-size:24px">${esc(r.t[0])} ${esc(r.t[1])}</h3><p class="note">${TYPE[r.t[5]]} in ${esc(CON[r.t[0]]||'')}, about ${r.t[4]}′ (${(r.t[4]/60).toFixed(2)}°) across. <a href="${wiki(r.t)}" style="color:var(--acc)">Read about it on Wikipedia</a>.<br> Altitude from noon to noon; shaded area is darkness, dashed line your ${L.minalt}° limit.</p>
  <svg viewBox="0 0 ${svgW} ${H}" preserveAspectRatio="none" class="alt" role="img" aria-label="Altitude curve"><rect x="${dx0}" y="0" width="${Math.max(0,dx1-dx0)}" height="${H}" fill="var(--bg3)"/><line x1="0" x2="${svgW}" y1="${ly}" y2="${ly}" stroke="var(--mut)" stroke-dasharray="6 6"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
  <div class="grid2" style="margin-top:12px"><div><b>Acquisition</b><ul class="note"><li>Window: ${fmt(r.w0)} to ${fmt(r.w1)}, peaking at ${Math.round(r.mx)}°.</li><li>About ${r.subs} subs at ${sub}s (${fh(r.subs*sub/3600)}) tonight.</li><li>${esc(r.fl[0])}: target fills about ${Math.round(r.fr*100)}% of the short side of the frame.</li><li style="list-style:none;margin-left:-18px">${frameSVG(r.t,fw,fhh,false)}</li><li>Filter: ${esc(rec)}</li>${fWarn?`<li class="warn">${esc(fWarn)}</li>`:''}</ul>
  <b>Meridian flip</b><ul class="note"><li>${SMART.has(sc[0])?'Not needed: this smart telescope tracks in alt-azimuth mode, so there is no meridian flip.':r.tr?`<span class="warn">Flip around ${fmt(r.tr)}.</span> That is when ${esc(r.t[0])} crosses the meridian, the imaginary north\u2013south line through the point overhead, where it is at its highest. Make sure auto meridian flip is on in your capture app (ASIAIR, NINA and others) and nothing can snag cables. You lose about 5 to 10 minutes while it flips and re-centers.`:`No flip needed: ${esc(r.t[0])} doesn\u2019t cross the meridian during your window (${fmt(r.w0)} to ${fmt(r.w1)}).`}</li>${SMART.has(sc[0])?'':`<li>Why: most imaging mounts are German equatorial. Once the target crosses the meridian, the camera end of the scope would keep swinging toward the tripod legs and could hit them, so the mount swings to the other side and carries on. The image comes out rotated 180°, and stacking software handles that.</li>`}</ul>
@@ -632,6 +637,7 @@ async function nlExport(l){const name=nlFile(l),txt=JSON.stringify(l,null,1),msg
   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg(`Shared ${name}. Choose "Save to Files" or AirDrop.`);return}}catch(e){if(e&&e.name==='AbortError'){msg('Cancelled.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg(`Saved ${name} to Downloads.`)}catch(e){msg('Saving files is blocked here.')}}
 $('gonl').addEventListener('click',()=>openP('nlog'));
+$('det').addEventListener('click',e=>{if(e.target.id==='detx'){sel=null;skyI=null;$('tlist').open=true;render();$('tlist').scrollIntoView({block:'start',behavior:'smooth'})}});
 if(NL)$('nlog').open=true;
 syncSee();loadLim();render();fetchFC(false);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});

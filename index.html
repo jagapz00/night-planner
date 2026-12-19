@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night planner</title>
+<meta name="claude:search" content="A deep-sky astrophotography night planner for phone and iPad. Pick a site, date, telescope and camera to see the darkness window, moon, cloud forecast, a GO / MARGINAL / NO-GO call, a simple frame-versus-object size diagram with angle units explained, a sky position chart with compass directions, live multi-model cloud forecasts, a rig check for seeing, payload, guiding and filter fit, meridian flip times and dithering advice, and a ranked list of targets with framing, filter, sub count and calibration suggestions. Similar to an imaging session planner or observing planner with a red night mode on by default to protect dark adaptation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071a1f;--bg2:#0d262d;--bg3:#143640;--ink:#e8f4f2;--mut:#93b3b0;--acc:#ff7b5c;--go:#3ddc97;--mid:#f2c14e;--no:#ff5d5d;--line:#21474f}
+:root{--s0:#5a7f8a;--s1:#2f5865;--s2:#1a3d48;--s3:var(--go);--cl:232,244,242}
+:root.red{--bg:#000;--bg2:#0d0000;--bg3:#1a0000;--ink:#d83a2a;--mut:#8a2218;--acc:#e0402e;--go:#f05038;--mid:#b0301f;--no:#7a1a10;--line:#2a0603;--s0:#3a0905;--s1:#260603;--s2:#160302;--s3:#a8281a;--cl:200,50,35}
+:root.red img,:root.red svg{filter:none}
+:root.red .call.NO-GO{text-decoration:underline;text-decoration-thickness:4px}
+:root.red button.on{color:#000}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,6vw,46px);font-weight:800}
+h2{font-size:22px;font-weight:700;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+header{background:var(--bg2);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
+select,input,button{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}
+button.on{background:var(--acc);color:#000;border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.verdict{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:18px;align-items:center;margin-top:16px;padding:18px;border-radius:16px;background:var(--bg3)}
+.call{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(40px,9vw,72px);line-height:1}
+.call.GO{color:var(--go)}.call.MARGINAL{color:var(--mid)}.call.NO-GO{color:var(--no)}
+.why{margin:0;padding-left:18px}
+.why li{margin:2px 0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:14px}
+.fact{background:var(--bg2);border-radius:12px;padding:10px 12px}
+.fact b{display:block;font-size:20px;font-family:Archivo,sans-serif}
+.fact span{font-size:13px;color:var(--mut)}
+.tl{margin-top:14px}
+.row{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:4px 0;background:var(--bg2)}
+.row div{height:100%}
+.tlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.leg{font-size:13px;color:var(--mut);display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:8px}
+section{padding:20px 0;border-bottom:1px solid var(--line)}
+.rig{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.note{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr.t{cursor:pointer}
+tr.t:hover{background:var(--bg2)}
+tr.sel{background:var(--bg3)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;background:var(--bg3);color:var(--mut)}
+.good{color:var(--go)}.warn{color:var(--mid)}.bad{color:var(--no)}
+.det{background:var(--bg2);border-radius:14px;padding:16px;margin-top:14px}
+.det svg.alt{width:100%;height:160px;display:block}
+.frame{width:100%;max-width:420px;display:block}
+.mini{width:64px;height:44px;display:block;margin-top:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.verdict{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1 id="ttl">Tonight's plan</h1>
+    <div class="ctl">
+      <label>Site<select id="site"></select></label>
+      <label>Night of<input type="date" id="date"></label>
+      <button id="red" aria-pressed="false">Red night mode</button>
+    </div>
+  </div>
+  <div class="verdict">
+    <div class="call" id="call">…</div>
+    <ul class="why" id="why"><li>Working out the sky…</li></ul>
+  </div>
+  <div class="facts" id="facts"></div>
+  <div class="tl">
+    <div class="leg"><span>Sky</span><div class="row" id="rsky"></div></div>
+    <div class="leg"><span>Moon up</span><div class="row" id="rmoon"></div></div>
+    <div id="rmodels"></div>
+    <div class="leg"><span></span><div class="tlab" id="tlab"></div></div>
+    <p class="note" id="wxnote"></p>
+    <div class="ctl"><button id="fcref">Refresh forecast</button><span class="note" id="fcmsg"></span></div>
+    <div class="ctl"><label>Cloud level by hand (used only without a live forecast)<select id="mcloud"><option value="">Not entered</option><option value="5">Clear (0–10%)</option><option value="20">Mostly clear (10–30%)</option><option value="45">Partly cloudy (30–60%)</option><option value="75">Mostly cloudy (60–90%)</option><option value="95">Overcast</option></select></label><a id="lco" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Outside</a><a class="pill" href="https://www.astrospheric.com" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Astrospheric</a><a id="lnws" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">NWS sky cover</a><a class="pill" href="https://www.meteoblue.com/en/weather/outdoorsports/seeing" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Meteoblue seeing</a><a class="pill" href="https://www.cleardarksky.com/csk/" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Sky Charts</a></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+<section>
+  <h2>Rig</h2>
+  <div class="rig">
+    <label>Scope<select id="scope"></select></label>
+    <label>Camera<select id="cam"></select></label>
+    <label>Filter<select id="filt"></select></label>
+    <label>Sub length (s)<input type="number" id="sub" min="10" max="900" step="10" value="180"></label>
+    <label>Mount<select id="mount"></select></label>
+    <label>Guide scope<select id="guide"></select></label>
+    <label>Seeing tonight<select id="seeing"><option value="1.5">Excellent (~1.5″)</option><option value="2.5">Good (~2.5″)</option><option value="3.5">Average (~3.5″)</option><option value="5">Poor (~5″)</option></select></label>
+  </div>
+  <p class="note" id="fov"></p>
+  <div class="det" id="rigchk" style="margin-top:10px"></div>
+  <div class="grid2" style="margin-top:12px;align-items:start"><div><label>Preview framing for<select id="ftgt"></select></label><p class="note" id="fnote"></p></div><div id="fbox"></div></div>
+</section>
+
+<section>
+  <h2>Targets for this night</h2>
+  <p class="note">Only good fits for this night, site and rig are shown, ranked by usable dark hours above your minimum altitude and adjusted for Moon and framing. Tap a target for details.</p>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Target</th><th>Usable</th><th>Best window</th><th>Max alt</th><th>Moon sep</th><th>Framing</th><th>Est. subs</th><th>Your data so far</th></tr></thead><tbody></tbody></table></div>
+  <div id="hidn" style="margin-top:10px"></div>
+  <div id="det"></div>
+</section>
+
+<section>
+  <h2>Your limits</h2>
+  <div class="rig">
+    <label>Min altitude here (°)<input type="number" id="minalt" min="0" max="70" step="1"></label>
+    <label>GO if clouds ≤ (%)<input type="number" id="cgo" min="0" max="100" step="5"></label>
+    <label>NO-GO if clouds > (%)<input type="number" id="cno" min="0" max="100" step="5"></label>
+    <label>Max wind gust (mph)<input type="number" id="gust" min="0" max="60" step="1"></label>
+    <label>Max rain chance (%)<input type="number" id="rain" min="0" max="100" step="5"></label>
+    <label>Cold warning below (°F)<input type="number" id="cold" min="-40" max="50" step="1"></label>
+  </div>
+  <p class="note">These are starting defaults, not your confirmed limits. Changes are saved in this browser only.</p>
+  <details><summary>How the call is made</summary>
+  <ul class="note">
+    <li>NO-GO when there is no astronomical darkness, no target clears your minimum altitude, forecast average cloud is above your NO-GO limit, or rain chance passes your limit.</li>
+    <li>MARGINAL when clouds are between your two limits, gusts exceed your limit, temperature drops below your cold limit, or the forecast doesn't cover the whole dark window.</li>
+    <li>Clouds, wind, rain, temperature and dew come from Open-Meteo (four weather models: GFS/HRRR, ECMWF, ICON, GEM) plus the NWS official sky cover, fetched when you open the page or tap Refresh and kept for 30 minutes. The call uses the median of the models. Without a live forecast you can pick the cloud level by hand. For seeing and transparency, check Astrospheric or Meteoblue.</li>
+    <li>Sun and moon positions use low-precision formulas, good to roughly a few minutes for rise and set times.</li>
+    <li>Estimated subs assume about 10% lost to dithering, meridian flip and refocus. That figure is an assumption.</li>
+    <li>"Your data so far" and the dark library come from your private profile, if it includes them.</li>
+  </ul></details>
+</section>
+<section id="setup">
+  <h2>My setup</h2>
+  <p class="note" id="pstat"></p>
+  <div class="ctl">
+    <label style="display:inline-flex"><span class="pill" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">Load profile file</span><input type="file" id="pfile" accept=".json,application/json" hidden></label>
+    <button id="ppaste">Paste profile</button><button id="pcopy">Copy profile</button><button id="psave">Save profile file</button><button id="pclear">Remove profile</button>
+  </div>
+  <div id="pbox" hidden style="margin-top:10px"><textarea id="ptext" rows="6" style="width:100%;font:13px monospace;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="Paste your profile JSON here"></textarea><button id="papply">Use this profile</button></div>
+  <p class="note" id="pmsg"></p>
+  <details><summary>Sites</summary>
+    <ul class="note" id="slist"></ul>
+    <div class="rig">
+      <label>Site name<input id="sname" placeholder="e.g. Backyard"></label>
+      <label>Find town<input id="stown" placeholder="Town, state"></label>
+      <button id="sfind" style="align-self:end">Search</button>
+    </div>
+    <div class="ctl" id="sres" style="margin-top:6px"></div>
+    <div class="rig" style="margin-top:6px">
+      <label>Latitude<input id="slat" type="number" step="0.01"></label>
+      <label>Longitude<input id="slon" type="number" step="0.01"></label>
+      <label>Min altitude (°)<input id="smin" type="number" value="30" min="0" max="70"></label>
+      <label>Sky darkness<select id="sbort"><option value="3">Dark rural (Bortle 1–3)</option><option value="5">Rural/suburban (Bortle 4–5)</option><option value="7" selected>Suburban (Bortle 6–7)</option><option value="9">City (Bortle 8–9)</option></select></label>
+      <button id="sadd" style="align-self:end">Add site</button>
+    </div>
+    <p class="note">Coordinates are rounded to about 1 km. They are sent only to the forecast services (Open-Meteo, NWS) and saved in this browser.</p>
+  </details>
+  <details><summary>My gear</summary>
+    <p class="note">Tick what you own; only those show in the pickers. Add anything missing below.</p>
+    <div id="glist" class="grid2"></div>
+    <div class="rig" style="margin-top:10px">
+      <label>Custom scope name<input id="cname"></label><label>Focal length (mm)<input id="cfl" type="number"></label><label>f-ratio<input id="cf" type="number" step="0.1"></label><label>Weight (lb)<input id="clb" type="number" step="0.1"></label><button id="cadd" style="align-self:end">Add scope</button>
+    </div>
+    <div class="rig" style="margin-top:6px">
+      <label>Custom camera name<input id="kname"></label><label>Sensor width (mm)<input id="kw" type="number" step="0.01"></label><label>Sensor height (mm)<input id="kh" type="number" step="0.01"></label><label>Pixel size (µm)<input id="kpx" type="number" step="0.01"></label><label>Mono<select id="kmono"><option value="0">Color</option><option value="1">Mono</option></select></label><button id="kadd" style="align-self:end">Add camera</button>
+    </div>
+    <button id="gsave" style="margin-top:10px">Save my gear</button>
+  </details>
+</section>
+</main>
+
+<script>
+{
+const R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),asin=x=>Math.asin(x)/R,atan2=(y,x)=>Math.atan2(y,x)/R,n360=x=>((x%360)+360)%360;
+// ---- gear library (public, generic). Specs from manufacturers' published numbers.
+// scopes: [name, focal length mm, f-ratio, weight lb|null, smart sensor [w mm, h mm, px um]|null]
+const LIB={
+scopes:[['William Optics RedCat 51',250,4.9,null,null],['William Optics RedCat 61',300,4.9,null,null],['William Optics RedCat 71',350,4.9,null,null],['William Optics ZenithStar 61',360,5.9,3.2,null],['William Optics ZenithStar 73 III',430,5.9,null,null],['Askar FRA400',400,5.6,null,null],['Askar 103APO',700,6.8,12,null],['Askar 130PHQ',1000,7.7,27.5,null],['Sky-Watcher Evostar 72ED',420,5.8,null,null],['Sky-Watcher Esprit 100ED',550,5.5,null,null],['Sky-Watcher 200PDS Newtonian',1000,5,null,null],['Celestron EdgeHD 8',2032,10,14,null],['Celestron EdgeHD 8 + 0.7x reducer',1422,7,14,null],['Celestron RASA 8',400,2,null,null],
+ ['ZWO Seestar S50',250,5,null,[5.57,3.13,2.9]],['ZWO Seestar S30',150,5,null,[5.57,3.13,2.9]],['DWARFLAB DWARF 3',150,4.3,null,[7.68,4.32,2.0]],['Vaonis Vespera II',250,5,null,[11.2,6.3,2.9]]],
+// cameras: [name, sensor w mm, h mm, pixel um, mono 0/1]
+cams:[['ZWO ASI2600MC Pro',23.5,15.7,3.76,0],['ZWO ASI2600MM Pro',23.5,15.7,3.76,1],['ZWO ASI2600MC Air',23.5,15.7,3.76,0],['ZWO ASI533MC Pro',11.31,11.31,3.76,0],['ZWO ASI533MM Pro',11.31,11.31,3.76,1],['ZWO ASI294MC Pro',19.1,13.0,4.63,0],['ZWO ASI585MC Pro',11.2,6.3,2.9,0],['ZWO ASI6200MC Pro',36,24,3.76,0],['ZWO ASI183MC Pro',13.2,8.8,2.4,0],['QHY268C',23.5,15.7,3.76,0]],
+// mounts: [name, rated payload lb]
+mounts:[['iOptron GEM45',45],['iOptron CEM40',40],['iOptron GEM28',28],['Celestron AVX',30],['Sky-Watcher EQ6-R Pro',44],['Sky-Watcher HEQ5 Pro',30],['Sky-Watcher Star Adventurer GTi',11],['ZWO AM5 (with counterweight)',44],['ZWO AM5 (no counterweight)',28],['ZWO AM3 (with counterweight)',28.7],['ZWO AM3 (no counterweight)',17.6]],
+// guide scopes: [name, focal length mm]
+guides:[['30mm f/4 mini guide scope (120 mm)',120],['50mm guide scope (200 mm)',200],['60mm guide scope (240 mm)',240],['Off-axis guider (uses main scope)',0]],
+// filters: [name, kind none|bb|lp|nb, size]
+filters:[['None / UV-IR cut','none','2'],['Broadband light-pollution (e.g. CLS, L-Pro)','lp','2'],['Dual-band Ha+OIII','nb','2'],['Dual-band SII+OIII','nb','2'],['Smart-scope built-in dual-band','nb','built-in']]};
+// ---- personal profile (private; stays in this browser). Loaded from a file the owner keeps.
+let PROF=null;try{PROF=JSON.parse(localStorage.getItem('np_profile')||'null')}catch(e){}
+const P=PROF||{};
+let SITES=(P.sites&&P.sites.length?P.sites:[{id:'demo',name:'Example site (add yours in My setup)',lat:40.71,lon:-74.0,minalt:30,bortle:8}]).map(x=>({...x,lat:+(+x.lat).toFixed(2),lon:+(+x.lon).toFixed(2)}));
+const pick=(lib,mine)=>mine&&mine.length?mine:lib;
+const SC0=pick(LIB.scopes,P.scopes),CM0=pick(LIB.cams,P.cams);
+const MOUNTS=pick(LIB.mounts,P.mounts),GUIDES=pick(LIB.guides,P.guides),FILT=pick(LIB.filters,P.filters);
+if(!FILT.some(f=>f[1]==='none'))FILT.unshift(['None / UV-IR cut','none','2']);
+const SCOPES=SC0.map(x=>[x[0],x[1],x[2]]),WEIGHT={},SMART=new Set(),SMARTCAM={},SMARTCAMS=new Set();
+SC0.forEach(x=>{if(x[3])WEIGHT[x[0]]=x[3]});
+const CAMS=CM0.map(x=>[x[0],x[1],x[2],x[3],x[4]?1:0]);
+SC0.forEach(x=>{if(x[4]){SMART.add(x[0]);SMARTCAM[x[0]]=CAMS.length;SMARTCAMS.add(CAMS.length);CAMS.push([x[0]+' built-in sensor',x[4][0],x[4][1],x[4][2],0])}});
+const FILTS=FILT.map(f=>f[0]),FK=i=>(FILT[i]||[])[1]||'none',FSZ=i=>(FILT[i]||[])[2]||'2';
+const NBN=FILT.filter(f=>f[1]==='nb'&&f[2]!=='built-in').map(f=>f[0]);
+const nbHint=()=>NBN.length?`a narrowband filter (${NBN.join(' or ')})`:'a dual-band narrowband filter';
+// [id, name, RA h, Dec, size arcmin, type] J2000. E emission, S supernova remnant, P planetary, R reflection, G galaxy, C cluster
+const T=[
+['M31','Andromeda Galaxy',0.712,41.27,178,'G'],['M33','Triangulum Galaxy',1.564,30.66,70,'G'],['NGC891','Silver Sliver Galaxy',2.376,42.35,13,'G'],
+['IC63','Ghost of Cassiopeia',0.983,60.9,10,'E'],['NGC281','Pacman Nebula',0.88,56.63,35,'E'],['IC1805','Heart Nebula',2.55,61.45,150,'E'],['IC1848','Soul Nebula',2.85,60.43,150,'E'],
+['NGC1499','California Nebula',4.05,36.4,160,'E'],['M45','Pleiades',3.79,24.12,110,'R'],['IC405','Flaming Star Nebula',5.27,34.27,30,'E'],['IC410','Tadpoles Nebula',5.38,33.4,40,'E'],
+['M1','Crab Nebula',5.575,22.01,7,'S'],['Sh2-240','Spaghetti Nebula',5.65,28.0,180,'S'],['M42','Orion Nebula',5.588,-5.39,85,'E'],['IC434','Horsehead & Flame',5.68,-2.2,60,'E'],['M78','M78 reflection nebula',5.78,0.05,8,'R'],
+['IC443','Jellyfish Nebula',6.28,22.5,50,'S'],['NGC2244','Rosette Nebula',6.53,4.95,80,'E'],['NGC2264','Cone & Christmas Tree',6.68,9.9,60,'E'],['NGC2392','Eskimo Nebula',7.48,20.91,0.8,'P'],['Sh2-274','Medusa Nebula',7.49,13.25,10,'P'],
+['M81','Bode’s Galaxy',9.926,69.07,27,'G'],['M82','Cigar Galaxy',9.93,69.68,11,'G'],['M97','Owl Nebula',11.25,55.02,3.4,'P'],['M66','Leo Triplet',11.34,13.0,50,'G'],['M106','M106 galaxy',12.32,47.3,19,'G'],
+['M63','Sunflower Galaxy',13.264,42.03,13,'G'],['M51','Whirlpool Galaxy',13.5,47.2,11,'G'],['M101','Pinwheel Galaxy',14.05,54.35,29,'G'],['M13','Hercules Cluster',16.69,36.46,20,'C'],
+['M20','Trifid Nebula',18.04,-23.03,28,'E'],['M8','Lagoon Nebula',18.06,-24.38,90,'E'],['M16','Eagle Nebula',18.31,-13.78,35,'E'],['M17','Omega Nebula',18.35,-16.18,46,'E'],['M57','Ring Nebula',18.89,33.03,1.4,'P'],
+['M27','Dumbbell Nebula',19.99,22.72,8,'P'],['NGC6888','Crescent Nebula',20.2,38.35,20,'E'],['NGC6960','Western Veil',20.76,30.71,70,'S'],['NGC6992','Eastern Veil',20.94,31.72,70,'S'],['NGC7000','North America Nebula',20.98,44.33,120,'E'],
+['NGC7023','Iris Nebula',21.03,68.17,18,'R'],['Sh2-129','Flying Bat Nebula',21.2,59.98,140,'E'],['IC1396','Elephant’s Trunk',21.65,57.5,170,'E'],['NGC7635','Bubble Nebula',23.34,61.2,15,'E']];
+const MINOR={M31:63,M33:42,NGC891:3,NGC1499:40,M45:110,M42:60,IC434:45,M81:14,M82:5,M66:30,M106:8,M63:8,M51:7,M101:27,M27:6,M57:1,M8:40,M17:39,NGC7000:100,NGC6960:10,NGC6992:20,IC1396:140,'Sh2-129':100,NGC2244:60,NGC2264:40,IC443:40,'Sh2-240':180,NGC6888:12,NGC281:30,IC1805:130,IC1848:130,NGC7635:8,M16:28,M20:28,M97:3.3};
+const CON={M31:'Andromeda',M33:'Triangulum',NGC891:'Andromeda',IC63:'Cassiopeia',NGC281:'Cassiopeia',IC1805:'Cassiopeia',IC1848:'Cassiopeia',NGC1499:'Perseus',M45:'Taurus',IC405:'Auriga',IC410:'Auriga',M1:'Taurus','Sh2-240':'Taurus',M42:'Orion',IC434:'Orion',M78:'Orion',IC443:'Gemini',NGC2244:'Monoceros',NGC2264:'Monoceros',NGC2392:'Gemini','Sh2-274':'Gemini',M81:'Ursa Major',M82:'Ursa Major',M97:'Ursa Major',M66:'Leo',M106:'Canes Venatici',M63:'Canes Venatici',M51:'Canes Venatici',M101:'Ursa Major',M13:'Hercules',M20:'Sagittarius',M8:'Sagittarius',M16:'Serpens',M17:'Sagittarius',M57:'Lyra',M27:'Vulpecula',NGC6888:'Cygnus',NGC6960:'Cygnus',NGC6992:'Cygnus',NGC7000:'Cygnus',NGC7023:'Cepheus','Sh2-129':'Cepheus',IC1396:'Cepheus',NGC7635:'Cassiopeia'};
+// Bright guide stars, J2000 [name, RA h, Dec]
+const STARS=[['Polaris',2.53,89.26],['Vega',18.615,38.78],['Deneb',20.69,45.28],['Altair',19.846,8.87],['Capella',5.278,46.0],['Betelgeuse',5.919,7.41],['Rigel',5.242,-8.2],['Sirius',6.752,-16.72],['Aldebaran',4.599,16.51],['Arcturus',14.261,19.18],['Spica',13.42,-11.16],['Regulus',10.14,11.97],['Procyon',7.655,5.22],['Pollux',7.755,28.03],['Castor',7.577,31.89],['Antares',16.49,-26.43],['Fomalhaut',22.96,-29.62],['Dubhe',11.062,61.75],['Alkaid',13.792,49.31],['Mirfak',3.405,49.86],['Schedar',0.675,56.54]];
+const wiki=t=>{const id=t[0].replace(/^M(\d+)$/,'Messier $1').replace(/^(NGC|IC)(\d+)$/,'$1 $2');return 'https://en.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(id)};
+const azOf=(ra,dec,L,lat)=>{const H=L-ra;return n360(atan2(-sin(H)*cos(dec),cos(lat)*sin(dec)-sin(lat)*cos(dec)*cos(H)))};
+const dir=a=>['N','NE','E','SE','S','SW','W','NW'][Math.round(a/45)%8];
+const altWords=a=>a<0?'below the horizon':a<20?'low on the horizon':a<35?'about a third of the way up':a<60?'about halfway to overhead':a<75?'high in the sky':'nearly overhead';
+const TYPE={E:'Emission nebula',S:'Supernova remnant',P:'Planetary nebula',R:'Reflection nebula',G:'Galaxy',C:'Star cluster'};
+const HIST=P.history||{};
+const DARKS=P.darks||[];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={};try{S=JSON.parse(localStorage.getItem('np')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('np',JSON.stringify(S))}catch(e){}};
+S.lim=S.lim||{};
+
+// ---- astronomy
+const jd=t=>t/86400000+2440587.5;
+function sun(d){const g=357.529+0.98560028*d,q=280.459+0.98564736*d,L=q+1.915*sin(g)+0.020*sin(2*g),e=23.439-0.00000036*d;
+ return {ra:n360(atan2(cos(e)*sin(L),cos(L))),dec:asin(sin(e)*sin(L)),lon:n360(L)}}
+function moon(d){const L0=218.316+13.176396*d,M=134.963+13.064993*d,Ms=357.529+0.98560028*d,D=297.850+12.190749*d,F=93.272+13.229350*d;
+ const l=L0+6.289*sin(M)-1.274*sin(M-2*D)+0.658*sin(2*D)-0.186*sin(Ms)-0.059*sin(2*M-2*D)-0.057*sin(M-2*D+Ms)+0.053*sin(M+2*D)+0.046*sin(2*D-Ms)+0.041*sin(M-Ms)-0.035*sin(D)-0.031*sin(M+Ms);
+ const b=5.128*sin(F)+0.281*sin(M+F)+0.278*sin(M-F)+0.173*sin(2*D-F),e=23.439-0.00000036*d;
+ return {ra:n360(atan2(sin(l)*cos(e)-Math.tan(b*R)*sin(e),cos(l))),dec:asin(sin(b)*cos(e)+cos(b)*sin(e)*sin(l)),lon:n360(l)}}
+const lst=(d,lon)=>n360(280.46061837+360.98564736629*d+lon);
+const alt=(ra,dec,L,lat)=>asin(sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(L-ra));
+const sep=(a1,d1,a2,d2)=>Math.acos(Math.min(1,sin(d1)*sin(d2)+cos(d1)*cos(d2)*cos(a1-a2)))/R;
+
+const fmt=t=>new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const fh=h=>h>=1?h.toFixed(1)+' h':Math.round(h*60)+' min';
+
+function night(site,dateStr){
+ const [y,m,dd]=dateStr.split('-').map(Number);
+ const t0=new Date(y,m-1,dd,12,0).getTime(),step=5*60000,N=288,s=[];
+ for(let i=0;i<=N;i++){const t=t0+i*step,d=jd(t)-2451545,L=lst(d,site.lon),su=sun(d),mo=moon(d);
+  let ma=alt(mo.ra,mo.dec,L,site.lat);ma-=0.95*cos(ma);
+  s.push({t,d,L,sa:alt(su.ra,su.dec,L,site.lat),ma,mo,su})}
+ const cross=(f)=>{for(let i=1;i<s.length;i++)if(f(s[i-1])!==f(s[i]))return s[i].t;return null};
+ const ss=s.find(x=>x.sa<-0.833)?.t,dk=s.filter(x=>x.sa<-18),sr=[...s].reverse().find(x=>x.sa<-0.833)?.t;
+ const mid=s[144],el=sep(mid.mo.ra,mid.mo.dec,mid.su.ra,mid.su.dec),illum=(1-cos(el))/2,wax=n360(mid.mo.lon-mid.su.lon)<180;
+ return {s,t0,t1:t0+N*step,step,sunset:ss,sunrise:sr,dark0:dk[0]?.t,dark1:dk.length?dk[dk.length-1].t:null,dark:dk,illum,wax,mid}}
+
+// ---- state + controls
+const fill=(el,arr,f)=>el.innerHTML=arr.map((x,i)=>`<option value="${i}">${esc(f(x))}</option>`).join('');
+fill($('site'),SITES,x=>x.name);fill($('scope'),SCOPES,x=>`${x[0]} (${x[1]} mm)`);fill($('cam'),CAMS,x=>x[0]);fill($('filt'),FILTS,x=>x);fill($('mount'),MOUNTS,x=>x[0]);fill($('guide'),GUIDES,x=>x[0]);
+$('ftgt').innerHTML=T.map(t=>`<option value="${esc(t[0])}">${esc(t[0]+' '+t[1])}</option>`).join('');$('ftgt').value=S.ftgt||'M81';
+const today=()=>{const d=new Date();if(d.getHours()<9)d.setDate(d.getDate()-1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+$('site').value=S.site??0;$('scope').value=S.scope??7;$('cam').value=S.cam??0;$('filt').value=S.filt??0;$('sub').value=S.sub??180;$('mount').value=S.mount??0;$('guide').value=S.guide??0;$('seeing').value=S.seeing??'3.5';$('date').value=today();
+if(S.red===undefined)S.red=true;
+if(S.red){document.documentElement.classList.add('red');$('red').classList.add('on');$('red').setAttribute('aria-pressed','true')}
+const site=()=>SITES[+$('site').value];
+const lim=()=>{const k=site().id,L=S.lim[k]||{};return {minalt:L.minalt??site().minalt,cgo:L.cgo??30,cno:L.cno??60,gust:L.gust??20,rain:L.rain??40,cold:L.cold??10}};
+function loadLim(){const l=lim();for(const k in l)$(k).value=l[k]}
+let WX=null,WXerr='',sel=null,unwatch=null,skyI=null,showAll=false;
+
+// ---- weather: entered by hand from Clear Outside / Astrospheric (no connector)
+const mkey=()=>site().id+'|'+$('date').value;
+
+// ---- live forecast: Open-Meteo (4 models, cloud layers) + NWS sky cover. Fetched on open/refresh, cached 30 min.
+const MODELS=[['gfs_seamless','GFS / HRRR'],['ecmwf_ifs025','ECMWF'],['icon_seamless','ICON'],['gem_seamless','GEM (Canada)']];
+let FC={},fcMsg='';try{FC=JSON.parse(localStorage.getItem('np_fc')||'{}')}catch(e){}
+const med=a=>{const v=a.filter(x=>x!=null&&!isNaN(x)).sort((x,y)=>x-y);return v.length?(v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2):null};
+const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+async function fetchFC(force){
+ const st=site(),k=st.id,c=FC[k];
+ if(!force&&c&&Date.now()-c.at<30*60000){render();return}
+ fcMsg='Updating forecast…';render();
+ try{
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,dew_point_2m,wind_gusts_10m,precipitation_probability&models=${MODELS.map(m=>m[0]).join(',')}&timezone=GMT&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=4`;
+  const r=await fetch(u);if(!r.ok)throw new Error('om');const d=await r.json(),h=d.hourly||{};
+  const t=(h.time||[]).map(x=>Date.parse(x+'Z')),m={};
+  for(const [id] of MODELS){const g=v=>(h[v+'_'+id]||[]).map(Number);m[id]={cc:g('cloud_cover'),lo:g('cloud_cover_low'),mi:g('cloud_cover_mid'),hi:g('cloud_cover_high'),tp:g('temperature_2m'),dp:g('dew_point_2m'),gu:g('wind_gusts_10m'),pp:(h['precipitation_probability_'+id]||[]).map(x=>x==null?null:Number(x))}}
+  let nws=null;
+  try{c?.grid||0;let grid=c?.grid;if(!grid){const pr=await fetch(`https://api.weather.gov/points/${st.lat.toFixed(4)},${st.lon.toFixed(4)}`);grid=(await pr.json()).properties.forecastGridData}
+   const gr=await fetch(grid);const sky=(await gr.json()).properties.skyCover.values;
+   nws={grid,v:sky.map(o=>{const [ts,du]=String(o.validTime).split('/'),mm=/P(?:(\d+)D)?T?(?:(\d+)H)?/.exec(du||'')||[],hrs=(+(mm[1]||0))*24+(+(mm[2]||1));const t0=Date.parse(ts);return [t0,t0+hrs*3600000,Number(o.value)]})}}catch(e){nws=null}
+  FC[k]={at:Date.now(),t,m,nws,grid:nws?.grid};try{localStorage.setItem('np_fc',JSON.stringify(FC))}catch(e){}
+  fcMsg='';
+ }catch(e){fcMsg=/claude/.test(location.hostname)?'Live forecast can’t load inside Claude (pages there can’t reach weather services). Use the links and pick the cloud level below.':'Couldn’t reach the forecast service. Check your connection and tap Refresh.'}
+ render()}
+function fcStats(N){
+ const f=FC[site().id];if(!f||!N.dark.length)return null;
+ const w0=Math.max(N.dark0,Date.now()-3600000);if(w0>=N.dark1)return null;
+ const idx=f.t.map((t,i)=>t+3600000>w0&&t<=N.dark1?i:-1).filter(i=>i>=0);if(!idx.length)return null;
+ const per=MODELS.map(([id,nm])=>{const m=f.m[id];if(!m||!m.cc.length)return null;const pick=a=>idx.map(i=>a[i]);
+  return {nm,cc:avg(pick(m.cc)),lo:avg(pick(m.lo)),mi:avg(pick(m.mi)),hi:avg(pick(m.hi)),gu:Math.max(...pick(m.gu).filter(x=>!isNaN(x))),pp:Math.max(-1,...pick(m.pp).filter(x=>x!=null)),tp:Math.min(...pick(m.tp).filter(x=>!isNaN(x))),sp:Math.min(...idx.map(i=>m.tp[i]-m.dp[i]).filter(x=>!isNaN(x)))}}).filter(x=>x&&x.cc!=null);
+ if(!per.length)return null;
+ let nw=null;if(f.nws){const v=f.nws.v.filter(([a,b])=>b>w0&&a<N.dark1).map(x=>x[2]);nw=avg(v)}
+ const last=f.t[idx[idx.length-1]]+3600000,cover=Math.min(1,(last-w0)/(N.dark1-w0));
+ return {per,nw,cc:med(per.map(p=>p.cc)),spread:Math.max(...per.map(p=>p.cc))-Math.min(...per.map(p=>p.cc)),gu:med(per.map(p=>p.gu)),pp:Math.max(...per.map(p=>p.pp)),tp:med(per.map(p=>p.tp)),sp:med(per.map(p=>p.sp)),lo:med(per.map(p=>p.lo)),mi:med(per.map(p=>p.mi)),hi:med(per.map(p=>p.hi)),cover,at:f.at}}
+
+// ---- framing diagram: camera frame (rectangle) vs object (ellipse) vs Moon (dashed, 31')
+function frameSVG(t,fw,fhh,mini){
+ const maj=t[4],mn=MINOR[t[0]]??maj,W=mini?64:420,H=Math.round(W*(mini?44/64:0.7)),pad=mini?3:14;
+ const span=Math.max(fw,maj*1.08,mini?0:31),spanH=Math.max(fhh,mn*1.08,mini?0:31);
+ const k=Math.min((W-2*pad)/span,(H-2*pad)/spanH),cx=W/2,cy=H/2,rw=fw*k,rh=fhh*k;
+ const ox=Math.max(maj*k/2,mini?1.5:2.5),oy=Math.max(mn*k/2,mini?1.5:2.5);
+ const moon=!mini&&31*k<Math.min(W,H)?`<circle cx="${pad+31*k/2+2}" cy="${H-pad-31*k/2-2}" r="${31*k/2}" fill="none" stroke="var(--mut)" stroke-dasharray="4 4"/><text x="${pad+31*k+8}" y="${H-pad-4}" fill="var(--mut)" font-size="13">Moon size</text>`:'';
+ return `<svg class="${mini?'mini':'frame'}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Frame versus object size"><rect x="0" y="0" width="${W}" height="${H}" fill="var(--bg2)" rx="${mini?4:10}"/><rect x="${cx-rw/2}" y="${cy-rh/2}" width="${rw}" height="${rh}" fill="none" stroke="var(--ink)" stroke-width="${mini?1.2:2}"/><ellipse cx="${cx}" cy="${cy}" rx="${ox}" ry="${oy}" fill="var(--acc)" fill-opacity="0.35" stroke="var(--acc)" stroke-width="${mini?1:2}"/>${moon}</svg>`}
+function renderFrame(fw,fhh,scale){
+ const t=T.find(x=>x[0]===$('ftgt').value)||T[0],mn=MINOR[t[0]]??t[4],fr=t[4]/Math.min(fw,fhh),px=Math.round(t[4]*60/scale);
+ $('fbox').innerHTML=frameSVG(t,fw,fhh,false);
+ const verdict=fr>1.15?'It won’t fit: you would need a mosaic or a shorter focal length.':fr>0.9?'Very tight: little room around it.':fr<0.08?'It will be tiny: a longer focal length would suit it better.':fr<0.2?'Small in the frame: you would crop it later.':'Well framed.';
+ $('fnote').innerHTML=`<b>${esc(t[0])} ${esc(t[1])}</b> in ${esc(CON[t[0]]||'')} · <a href="${wiki(t)}" style="color:var(--acc)">Read about it</a><br>${esc(verdict)}<br>
+ <b>Units:</b> sky sizes are angles. 1° (degree) = 60′ (arcminutes), and 1′ = 60″ (arcseconds). The full Moon is about 0.5°, or 31′.<br>
+ Your frame: ${(fw/60).toFixed(2)}° × ${(fhh/60).toFixed(2)}° = ${fw.toFixed(0)}′ × ${fhh.toFixed(0)}′.<br>
+ The object: about ${t[4]}′ × ${mn}′ = ${(t[4]*60).toLocaleString()}″ × ${(mn*60).toLocaleString()}″.<br>
+ Each pixel sees ${scale.toFixed(2)}″, so the object spans about ${px.toLocaleString()} pixels across. Typical seeing blurs stars to 2″ to 4″, so going much below about 0.7″ to 1″ per pixel adds little real detail.<br>
+ White box: camera frame. Orange: object. Dashed circle: full Moon. Sizes are approximate catalog values; orientation isn’t shown.`;
+}
+// ---- sky position chart: looking up, zenith at center, north at top, east on the left
+function skySVG(t,N,st,i,L){
+ const W=360,c=W/2,R=c-22,P=(alt,az)=>{const r=R*(90-Math.max(alt,-2))/90;return [c-r*sin(az),c-r*cos(az)]};
+ const x=N.s[i],ra=t[2]*15,dec=t[3];
+ const ring=a=>`<circle cx="${c}" cy="${c}" r="${R*(90-a)/90}" fill="none" stroke="var(--line)"${a===L.minalt?' stroke="var(--mut)" stroke-dasharray="5 5"':''}/>`;
+ const path=N.dark.map(y=>{const a=alt(ra,dec,y.L,st.lat);return a>0?P(a,azOf(ra,dec,y.L,st.lat)):null}).filter(Boolean).map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+ const stars=STARS.map(([n,h,d])=>{const a=alt(h*15,d,x.L,st.lat);if(a<0)return '';const [px,py]=P(a,azOf(h*15,d,x.L,st.lat));return `<circle cx="${px}" cy="${py}" r="2.2" fill="var(--mut)"/><text x="${px+4}" y="${py-3}" font-size="11" fill="var(--mut)">${n}</text>`}).join('');
+ const ta=alt(ra,dec,x.L,st.lat),tz=azOf(ra,dec,x.L,st.lat),[tx,ty]=P(ta,tz);
+ const mz=azOf(x.mo.ra,x.mo.dec,x.L,st.lat),[mx,my]=P(x.ma,mz);
+ const lab=[['N',0],['E',90],['S',180],['W',270]].map(([n,a])=>{const [px,py]=P(-8,a);return `<text x="${px}" y="${py+5}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">${n}</text>`}).join('');
+ return {svg:`<svg viewBox="0 0 ${W} ${W}" style="width:100%;max-width:360px;display:block" role="img" aria-label="Sky position chart"><circle cx="${c}" cy="${c}" r="${R}" fill="var(--bg)" stroke="var(--ink)"/>${[30,60].map(ring).join('')}${ring(L.minalt)}${stars}${path?`<polyline points="${path}" fill="none" stroke="var(--acc)" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="3 4"/>`:''}${x.ma>0?`<circle cx="${mx}" cy="${my}" r="7" fill="none" stroke="var(--mid)" stroke-width="2"/><text x="${mx+9}" y="${my+4}" font-size="11" fill="var(--mid)">Moon</text>`:''}${ta>0?`<circle cx="${tx}" cy="${ty}" r="6" fill="var(--acc)"/><text x="${tx+9}" y="${ty+4}" font-size="13" font-weight="700" fill="var(--acc)">${esc(t[0])}</text>`:''}${lab}</svg>`,
+  text:`At ${fmt(x.t)}, ${t[0]} is ${ta<0?'below the horizon':`${Math.round(ta)}° up (${altWords(ta)}) toward the ${dir(tz)}, azimuth ${Math.round(tz)}°`}. ${ta>0&&ta<L.minalt?`That is under your ${L.minalt}° limit. `:''}Azimuth is the compass direction (0° north, 90° east); altitude is the height above the horizon (0° horizon, 90° overhead).`}
+}
+// ---- main render
+function render(){
+ const st=site(),L=lim(),N=night(st,$('date').value),sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value],fi=+$('filt').value,sub=Math.max(10,+$('sub').value||180);
+ const fw=cm[1]*3438/sc[1],fhh=cm[2]*3438/sc[1],scale=206.265*cm[3]/sc[1];
+ $('fov').textContent=`Field of view ${fw.toFixed(0)}′ × ${fhh.toFixed(0)}′ (${(fw/60).toFixed(2)}° × ${(fhh/60).toFixed(2)}°), image scale ${scale.toFixed(2)}″/pixel${sc[2]?`, f/${sc[2]}`:''}.`;
+ renderFrame(fw,fhh,scale);
+ {const see=+$('seeing').value,mt=MOUNTS[+$('mount').value],gd=GUIDES[+$('guide').value],wt=WEIGHT[sc[0]],out=[];
+  const lo=see/3,hi=see/1.5;
+  if(scale>=see/4&&scale<lo)out.push(['note',`Slightly oversampled for ${see}″ seeing (${scale.toFixed(2)}″/pixel vs ~${lo.toFixed(1)}″ to ${hi.toFixed(1)}″ ideal). That\u2019s fine; you just won\u2019t gain extra detail from the finer pixels.`]);
+  else if(scale<lo)out.push(['warn',`Oversampled for ${see}″ seeing: ${scale.toFixed(2)}″/pixel is much finer than the ~${lo.toFixed(1)}″ to ${hi.toFixed(1)}″ this seeing supports. Stars will look soft and you gain no detail. Options: bin 2×2 (${(scale*2).toFixed(2)}″/pixel), add a reducer, or save this rig for steadier nights.`]);
+  else if(scale>hi)out.push(['note',`Undersampled for ${see}″ seeing: ${scale.toFixed(2)}″/pixel is coarser than ~${hi.toFixed(1)}″. Stars may look blocky up close, but this is normal and fine for wide fields.`]);
+  else out.push(['good',`Good match to ${see}″ seeing: ${scale.toFixed(2)}″/pixel sits in the useful range of ~${lo.toFixed(1)}″ to ${hi.toFixed(1)}″.`]);
+  const SS=SMART.has(sc[0]);
+  if(SS)out.push(['note',`${sc[0]} is an all-in-one alt-azimuth smart telescope: no separate mount, guide scope or meridian flip to manage. Alt-az tracking rotates the field slowly, which is why it uses short subs (seconds, not minutes) and stacks them live.`]);
+  else if(wt){const pct=wt/mt[1]*100;out.push(pct>60?['bad',`Scope alone is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating. A common rule for imaging is to stay under about half, and camera, guide scope and dew gear add more. Expect poor tracking, especially in wind.`]:pct>45?['warn',`Scope alone is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating. Once you add the camera and accessories you are near the usual half-capacity guideline.`]:['good',`Payload OK: scope is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating.`])}
+  else out.push(['note',`No weight on file for the ${sc[0]}, so the payload check is skipped.`]);
+  const gr=sc[1]/gd[1];
+  if(SS){}
+  else if(gr>8)out.push(['warn',`Guide ratio ${gr.toFixed(1)}:1 (imaging ${sc[1]} mm vs guide ${gd[1]} mm). With a long focal length and a small guide scope, guiding errors show up as elongated stars. An off-axis guider or the longer guide scope is the safer choice.`]);
+  else out.push(['good',`Guide ratio ${gr.toFixed(1)}:1 is fine for this focal length.`]);
+  {const t=T.find(x=>x[0]===$('ftgt').value)||T[0];if(FK(fi)==='nb'&&['G','R','C'].includes(t[5]))out.push(['bad',`${FILTS[fi]} passes only narrow emission lines such as hydrogen-alpha. ${t[0]} is a ${TYPE[t[5]].toLowerCase()} that shines mainly by starlight${t[5]==='R'?' reflected off dust':''}, so the filter would block most of its light. Use no filter or a UV/IR cut instead. (Advanced exception: some imagers add a separate Ha layer to galaxies like M33 or M101 to boost their red star-forming regions.)`]);
+   else if(FK(fi)==='none'&&['E','S','P'].includes(t[5]))out.push(['tip',`${t[0]} is an emission ${t[5]==='P'?'nebula':'target'}: ${nbHint()} would boost it and cut light pollution.`]);}
+  if(FSZ(fi)==='1.25'&&Math.hypot(cm[1],cm[2])>17)out.push(['bad',`${FILTS[fi]} is a 1.25″ filter. On the ${cm[0]}\u2019s larger sensor it will likely vignette (dark corners). A 2″ filter, or a smaller sensor such as the 533, avoids that.`]);
+  if(FK(fi)==='none'&&(st.bortle||0)>=6&&cm[4]===0)out.push(['note',SS?`${st.name} is light polluted. For nebulae, switch on the smart scope\u2019s built-in dual-band filter.`:`${st.name} is light polluted. For nebulae, ${nbHint()} will do far more than broadband here.`]);
+  if(see>=5&&sc[1]>=1000)out.push(['bad',`Poor seeing on a ${sc[1]} mm focal length: detail will be lost. Consider a shorter scope or planetary-style short exposures tonight.`]);
+  {const t=T.find(x=>x[0]===$('ftgt').value)||T[0],cand=[];
+   const fit=(f,sp)=>{const fr=t[4]/f;let v=fr>1.15?0:fr>0.9?0.6:fr>=0.3?1:fr>=0.15?0.7:0.3;v*=sp<see/4||sp>see*1.2?0.5:sp<lo||sp>hi?0.8:1;return v};
+   const cur=fit(Math.min(fw,fhh),scale);
+   SCOPES.forEach((o,i)=>CAMS.forEach((c,j)=>{if(SMART.has(o[0])?j!==SMARTCAM[o[0]]:SMARTCAMS.has(j))return;const f=Math.min(c[1],c[2])*3438/o[1],sp=206.265*c[3]/o[1],w=WEIGHT[o[0]];if(w&&w/mt[1]>0.6)return;cand.push({i,j,v:fit(f,sp),fr:t[4]/f,sp,f})}));
+   cand.sort((x,y)=>y.v-x.v||Math.abs(x.fr-0.55)-Math.abs(y.fr-0.55));
+   const seen=new Set(),best=cand.filter(c=>!(c.i===+$('scope').value&&c.j===+$('cam').value)).filter(c=>{const k=c.i+'|'+CAMS[c.j][1]+CAMS[c.j][3];if(seen.has(k))return false;seen.add(k);return true}).slice(0,2);
+   const big=[...cand].sort((x,y)=>y.fr-x.fr)[0];
+   if(big&&big.fr<0.15)out.push(['tip',`${t[0]} is small for all your rigs. The biggest image comes from the ${SCOPES[big.i][0]} + ${CAMS[big.j][0]} (fills ${Math.round(big.fr*100)}% of the frame); plan to crop.`]);
+   else if(best.length&&best[0].v>cur)out.push(['tip',`Better for ${t[0]} tonight: `+best.map(c=>`${SCOPES[c.i][0]} + ${CAMS[c.j][0]} (fills ${Math.round(c.fr*100)}% of the frame, ${c.sp.toFixed(2)}″/pixel)`).join(', or ')+'. Ranked on framing and seeing match, among rigs your mount can carry.']);
+   else out.push(['good',`For ${t[0]}, your current rig is already among the best combinations you own for tonight’s seeing.`]);}
+  $('rigchk').innerHTML='<b>Rig check</b><ul class="note" style="margin:6px 0 0">'+out.map(([c,t])=>`<li class="${c==='note'||c==='tip'?'':c}">${c==='good'?'Yes: ':c==='warn'?'Caution: ':c==='bad'?'No: ':c==='tip'?'Try: ':''}${esc(t)}</li>`).join('')+'</ul><p class="note" style="margin:6px 0 0">Seeing is how much the atmosphere blurs stars, in arcseconds. Pick tonight’s value from Meteoblue or Astrospheric. The sampling and payload numbers are common rules of thumb, not hard limits.</p>';}
+ const isTonight=$('date').value===today();
+ $('ttl').textContent=isTonight?'Tonight’s plan':'Plan for '+new Date($('date').value+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+
+ // targets
+ const rows=T.map(t=>{const ra=t[2]*15,dec=t[3];let use=0,mfree=0,mx=-90,w0=null,w1=null;const curve=[];
+  let tr=null,ph=null;
+  for(const x of N.s){const a=alt(ra,dec,x.L,st.lat),ha=n360(x.L-ra);curve.push(a);if(x.sa<-18){if(a>mx)mx=a;if(a>=L.minalt){use++;if(x.ma<0)mfree++;w0??=x.t;w1=x.t;if(ph!==null&&ph>300&&ha<60)tr=x.t}}ph=x.sa<-18&&a>=L.minalt?ha:null}
+  const ms=sep(ra,dec,N.mid.mo.ra,N.mid.mo.dec),hrs=use*5/60,mfh=mfree*5/60,broad=['G','R','C'].includes(t[5]);
+  let mf=1;if(broad&&N.illum>0.4){mf=mfh/(hrs||1)*0.8+0.2;if(ms<60)mf*=0.6}else if(!broad&&N.illum>0.6&&ms<30)mf=0.6;
+  const fr=t[4]/Math.min(fw,fhh);let ff=fr>1.15?0.6:fr<0.08?0.5:fr<0.2?0.8:1;
+  const fl=fr>1.15?['Mosaic needed','bad']:fr<0.08?['Very small in frame','warn']:fr<0.2?['Small, crop later','warn']:fr>0.9?['Tight fit','warn']:['Good fit','good'];
+  const eff=broad&&N.illum>0.4?mfh:hrs;
+  const nb=FK(fi)==='nb',why=[];
+  if(hrs<1)why.push(`only ${fh(hrs)} above ${L.minalt}° in darkness`);
+  if(fr>1.15)why.push('too big for this frame (mosaic)');
+  if(fr<0.08)why.push('too small for this frame');
+  if(broad&&N.illum>0.4&&mfh<1)why.push(`galaxy/broadband target with the Moon ${Math.round(N.illum*100)}% lit and up`);
+  if(broad&&nb)why.push('needs broadband, but a narrowband filter is selected');
+  if(t[4]<5&&+$('seeing').value>=5)why.push('small detail target in poor seeing');
+  return {t,hrs,mfh,mx,w0,w1,ms,broad,tr,hide:why.join('; '),score:hrs*mf*ff,fr,fl,curve,subs:Math.floor(eff*3600*0.9/sub)}}).filter(r=>r.hrs>0).sort((a,b)=>b.score-a.score);
+ const good=rows.filter(r=>!r.hide),hidden=rows.filter(r=>r.hide);
+
+ // verdict
+ const why=[];let call='GO';const worse=c=>{const o=['GO','MARGINAL','NO-GO'];if(o.indexOf(c)>o.indexOf(call))call=c};
+ const darkH=N.dark.length*5/60;
+ if(!N.dark.length){worse('NO-GO');why.push('No astronomical darkness this night.')}
+ else if(!good.length){worse('NO-GO');why.push(rows.length?'No target is a good fit for this rig tonight. See the hidden list for why, or change the rig.':`No target in the list clears ${L.minalt}° during darkness.`)}
+ else why.push(`${fh(darkH)} of astronomical darkness, ${fmt(N.dark0)} to ${fmt(N.dark1)}.`);
+ const mp=Math.round(N.illum*100);
+ why.push(`Moon ${mp}% lit (${N.wax?'waxing':'waning'})${mp>60?', so favor narrowband targets':mp<25?', good for galaxies and broadband':''}.`);
+ const FS=fcStats(N);
+ if(FS){const r0=Math.round;
+   if(FS.cc>L.cno){worse('NO-GO');why.push(`Clouds average about ${r0(FS.cc)}% during darkness across ${FS.per.length} weather models (your NO-GO limit is ${L.cno}%).`)}
+   else if(FS.cc>L.cgo){worse('MARGINAL');why.push(`Clouds average about ${r0(FS.cc)}% across the models, between your limits.`)}
+   else why.push(`Clouds average about ${r0(FS.cc)}% during darkness across ${FS.per.length} weather models.`);
+   if(FS.spread>=40){worse('MARGINAL');why.push(`The models disagree a lot (${r0(Math.min(...FS.per.map(p=>p.cc)))}% to ${r0(Math.max(...FS.per.map(p=>p.cc)))}%). Treat the forecast as uncertain and check again closer to dusk.`)}
+   if(FS.hi!=null&&FS.cc>L.cgo&&FS.hi>FS.lo+30&&FS.hi>FS.mi+30)why.push('Most of it is high cloud, which is often thin. Bright targets with narrowband filters may still work.');
+   if(FS.nw!=null)why.push(`NWS official sky cover: about ${r0(FS.nw)}%.`);
+   if(FS.pp>L.rain){worse('NO-GO');why.push(`Rain or snow chance up to ${FS.pp}%.`)}
+   if(FS.gu>L.gust){worse('MARGINAL');why.push(`Gusts up to about ${r0(FS.gu)} mph${sc[1]>=1000?', hard on this long focal length':''}.`)}
+   if(FS.tp<L.cold){worse('MARGINAL');why.push(`Low near ${r0(FS.tp)}°F. Expect shorter battery life and stiff cables; dress for it and keep the iPad warm.`)}
+   if(FS.sp<=4)why.push(`Temperature gets within ${Math.max(0,r0(FS.sp))}°F of the dew point. Use dew heaters.`);
+   if(FS.cover<0.9){worse('MARGINAL');why.push('The forecast covers only part of the dark window.')}
+ }else if(N.dark.length&&good.length){const mc=S.mc?.[mkey()];
+  if(mc==null){worse('MARGINAL');why.push(fcMsg&&!/Updating/.test(fcMsg)?'No live forecast. Check Clear Outside or Astrospheric and pick the cloud level below.':'No forecast for this date yet (models cover about 4 days).')}
+  else if(mc>L.cno){worse('NO-GO');why.push(`You entered about ${mc}% cloud (your NO-GO limit is ${L.cno}%).`)}
+  else if(mc>L.cgo){worse('MARGINAL');why.push(`You entered about ${mc}% cloud, between your limits.`)}
+  else why.push(`You entered about ${mc}% cloud.`)}
+ $('call').textContent=call;$('call').className='call '+call;
+ $('why').innerHTML=why.map(w=>`<li>${esc(w)}</li>`).join('');
+ const mr=N.s.filter(x=>x.ma>0);
+ $('facts').innerHTML=[[fmt(N.sunset),'Sunset'],[N.dark0?fmt(N.dark0):'none','Dark from'],[N.dark1?fmt(N.dark1):'none','Dark until'],[fmt(N.sunrise),'Sunrise'],[mp+'%','Moon lit'],[good[0]?esc(good[0].t[0]):'none','Top target']].map(f=>`<div class="fact"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+
+ // timeline (sunset-1h .. sunrise+1h)
+ const a=(N.sunset||N.t0)-3600000,b=(N.sunrise||N.t1)+3600000,span=b-a,seg=(arr)=>arr.map(([w,c,ti])=>`<div style="width:${w}%;background:${c}" title="${esc(ti||'')}"></div>`).join('');
+ const runs=(f,cf)=>{const out=[];let cur=null;for(const x of N.s){if(x.t<a||x.t>b)continue;const k=f(x);if(!cur||cur.k!==k){cur={k,n:0};out.push(cur)}cur.n++}const tot=out.reduce((p,c)=>p+c.n,0);return out.map(o=>[o.n/tot*100,cf(o.k)])};
+ $('rsky').innerHTML=seg(runs(x=>x.sa>-0.833?0:x.sa>-12?1:x.sa>-18?2:3,k=>['var(--s0)','var(--s1)','var(--s2)','var(--s3)'][k]));
+ $('rmoon').innerHTML=seg(runs(x=>x.ma>0,k=>k?'var(--mid)':'transparent'));
+ {const f=FC[st.id],rowsH=[];
+  const mk=(list)=>{const cells=[];let p=a;for(const [t0,t1,c,ti] of list){const s0=Math.max(t0,a),e0=Math.min(t1,b);if(e0<=s0||c==null||isNaN(c))continue;if(s0>p)cells.push([(s0-p)/span*100,'transparent']);cells.push([(e0-s0)/span*100,`rgba(var(--cl),${(0.06+c/100*0.85).toFixed(2)})`,ti||Math.round(c)+'% cloud']);p=e0}return seg(cells)};
+  if(f){for(const [id,nm] of MODELS){const m=f.m[id];if(!m||!m.cc.length)continue;rowsH.push(`<div class="leg"><span>${esc(nm)}</span><div class="row">${mk(f.t.map((t,i)=>[t,t+3600000,m.cc[i],`${m.cc[i]}% cloud (low ${m.lo[i]}, mid ${m.mi[i]}, high ${m.hi[i]})`]))}</div></div>`)}
+   if(f.nws)rowsH.push(`<div class="leg"><span>NWS</span><div class="row">${mk(f.nws.v.map(([t0,t1,v])=>[t0,t1,v,v+'% sky cover (NWS)']))}</div></div>`)}
+  $('rmodels').innerHTML=rowsH.join('');
+  $('fcmsg').textContent=fcMsg||(f?`Updated ${new Date(f.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}. Brighter bars mean more cloud.`:'');}
+ const ticks=[];for(let i=0;i<=4;i++)ticks.push(`<span>${fmt(a+span*i/4)}</span>`);$('tlab').innerHTML=ticks.join('');
+  $('wxnote').textContent=FC[st.id]?'Sky bar: the brightest segment is astronomical darkness. Each cloud row is one weather model; where they agree, trust the forecast more. Tap or hover a bar for low, mid and high cloud.':'Sky bar: the brightest segment is astronomical darkness.';
+ $('lnws').href=`https://forecast.weather.gov/MapClick.php?lat=${st.lat.toFixed(2)}&lon=${st.lon.toFixed(2)}&FcstType=graphical`;
+ $('lco').href=`https://clearoutside.com/forecast/${st.lat.toFixed(2)}/${st.lon.toFixed(2)}`;
+ $('mcloud').value=String(S.mc?.[mkey()]??'');
+
+ // table
+ const ck=(cm[0].match(/\d{3,4}M[CM]/)||[cm[0]])[0];
+ const list=showAll?rows:good;
+ $('hidn').innerHTML=hidden.length?`<button id="tgl">${showAll?'Show only good fits':`Show ${hidden.length} hidden targets`}</button>`+(showAll?'':`<details><summary>Why ${hidden.length} targets are hidden</summary><ul class="note">${hidden.map(r=>`<li><b>${esc(r.t[0])}</b> ${esc(r.t[1])}: ${esc(r.hide)}</li>`).join('')}</ul></details>`):'';
+ if($('tgl'))$('tgl').onclick=()=>{showAll=!showAll;render()};
+ $('tbl').tBodies[0].innerHTML=list.slice(0,showAll?60:25).map((r,i)=>{const h=HIST[r.t[0]],hs=h?Object.entries(h).map(([c,v])=>`${v.toFixed(1)} h ${c}`).join(', '):'';
+  return `<tr class="t${sel===r.t[0]?' sel':''}"${r.hide?' style="opacity:.55"':''} data-id="${esc(r.t[0])}" tabindex="0"><td><b>${esc(r.t[0])}</b> ${esc(r.t[1])}<br><span class="pill">${TYPE[r.t[5]]}</span> <span class="note">${esc(CON[r.t[0]]||'')}</span></td><td>${fh(r.hrs)}${r.broad&&N.illum>0.4?`<br><span class="note">${fh(r.mfh)} moon-free</span>`:''}</td><td>${fmt(r.w0)}–${fmt(r.w1)}</td><td>${Math.round(r.mx)}°</td><td class="${r.ms<30?'bad':r.ms<60?'warn':''}">${Math.round(r.ms)}°</td><td class="${r.fl[1]}">${r.fl[0]}${frameSVG(r.t,fw,fhh,true)}</td><td>${r.subs} × ${sub}s</td><td>${esc(hs)}</td></tr>`}).join('')||'<tr><td colspan="8">No targets clear your minimum altitude during darkness.</td></tr>';
+ for(const tr of $('tbl').querySelectorAll('tr.t')){const go=()=>{sel=sel===tr.dataset.id?null:tr.dataset.id;skyI=null;if(sel){$('ftgt').value=sel;S.ftgt=sel;save()}render();if(sel)$('det').scrollIntoView({block:'nearest',behavior:'smooth'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
+
+ // detail
+ const r=rows.find(x=>x.t[0]===sel);
+ if(!r){$('det').innerHTML='';return}
+ const mono=cm[4]===1,emis=!r.broad;
+ let rec;if(emis){rec=SMART.has(sc[0])?'Turn on the built-in dual-band filter.':mono?'Ha+OIII dual-band, then SII+OIII dual-band, to build SHO or HOO.':`${nbHint()}. Add an SII+OIII filter if you want SHO.`;if(r.t[5]==='P')rec+=' Planetary nebulae are bright in OIII, so an OIII-passing filter carries most of the signal.'}
+ else rec=(st.bortle||0)>=6?'Broadband (no narrowband filter). At this light-polluted site, depth will be limited; a dark moonless night matters most.':'Broadband (no narrowband filter). A dark site and a dark moon suit it best.';
+ const fWarn=SMART.has(sc[0])?(emis&&FK(fi)==='none'?'Switch the built-in dual-band filter on for this target.':!emis&&FK(fi)==='nb'?'Switch the built-in dual-band filter off for this target.':''):(emis&&FK(fi)==='none')?`Your selected filter is broadband; this target benefits from ${nbHint()}.`:(!emis&&FK(fi)==='nb')?'Your selected filter is narrowband; this target is mostly broadband light.':'';
+ const dk=DARKS.filter(d=>d[0]===ck&&d[1]===sub);
+ const SSd=SMART.has(sc[0]);
+ const dkTxt=dk.length?'Matching dark sets at '+sub+'s: '+dk.map(d=>`gain ${d[2]}, ${d[3]}°C (${d[4]}, ${d[5]} frames)`).join('; ')+'. Reuse one only if tonight’s gain and temperature match.':`No dark set in your index for ${ck} at ${sub}s. Shoot darks at this exposure, gain and temperature, or change the sub length to one you have.`;
+ const h=HIST[r.t[0]],hk=h&&h[ck];
+ const svgW=600,H=160,pts=r.curve.map((v,i)=>`${(i/(r.curve.length-1)*svgW).toFixed(1)},${(H-Math.max(0,v)/90*H).toFixed(1)}`).join(' ');
+ const dx0=N.dark0?(N.dark0-N.t0)/(N.t1-N.t0)*svgW:0,dx1=N.dark1?(N.dark1-N.t0)/(N.t1-N.t0)*svgW:0,ly=H-L.minalt/90*H;
+ $('det').innerHTML=`<div class="det"><h3 style="font-size:24px">${esc(r.t[0])} ${esc(r.t[1])}</h3><p class="note">${TYPE[r.t[5]]} in ${esc(CON[r.t[0]]||'')}, about ${r.t[4]}′ (${(r.t[4]/60).toFixed(2)}°) across. <a href="${wiki(r.t)}" style="color:var(--acc)">Read about it on Wikipedia</a>.<br> Altitude from noon to noon; shaded area is darkness, dashed line your ${L.minalt}° limit.</p>
+ <svg viewBox="0 0 ${svgW} ${H}" preserveAspectRatio="none" class="alt" role="img" aria-label="Altitude curve"><rect x="${dx0}" y="0" width="${Math.max(0,dx1-dx0)}" height="${H}" fill="var(--bg3)"/><line x1="0" x2="${svgW}" y1="${ly}" y2="${ly}" stroke="var(--mut)" stroke-dasharray="6 6"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+ <div class="grid2" style="margin-top:12px"><div><b>Acquisition</b><ul class="note"><li>Window: ${fmt(r.w0)} to ${fmt(r.w1)}, peaking at ${Math.round(r.mx)}°.</li><li>About ${r.subs} subs at ${sub}s (${fh(r.subs*sub/3600)}) tonight.</li><li>${esc(r.fl[0])}: target fills about ${Math.round(r.fr*100)}% of the short side of the frame.</li><li style="list-style:none;margin-left:-18px">${frameSVG(r.t,fw,fhh,false)}</li><li>Filter: ${esc(rec)}</li>${fWarn?`<li class="warn">${esc(fWarn)}</li>`:''}</ul>
+ <b>Meridian flip</b><ul class="note"><li>${SMART.has(sc[0])?'Not needed: this smart telescope tracks in alt-azimuth mode, so there is no meridian flip.':r.tr?`<span class="warn">Flip around ${fmt(r.tr)}.</span> That is when ${esc(r.t[0])} crosses the meridian, the imaginary north\u2013south line through the point overhead, where it is at its highest. Make sure auto meridian flip is on in your capture app (ASIAIR, NINA and others) and nothing can snag cables. You lose about 5 to 10 minutes while it flips and re-centers.`:`No flip needed: ${esc(r.t[0])} doesn\u2019t cross the meridian during your window (${fmt(r.w0)} to ${fmt(r.w1)}).`}</li>${SMART.has(sc[0])?'':`<li>Why: most imaging mounts are German equatorial. Once the target crosses the meridian, the camera end of the scope would keep swinging toward the tripod legs and could hit them, so the mount swings to the other side and carries on. The image comes out rotated 180°, and stacking software handles that.</li>`}</ul>
+ <b>Dithering</b><ul class="note">${SMART.has(sc[0])?'<li>Handled by the smart telescope\u2019s app; there is no separate guiding to set up.</li>':`<li>Turn it on, dithering every ${Math.max(1,Math.round(300/sub))} sub${Math.max(1,Math.round(300/sub))>1?'s':''} (about every 5 minutes at ${sub}s). Each dither costs roughly 10 to 20 seconds while guiding settles.</li><li>Why: dithering nudges the mount a few pixels between subs so hot pixels and sensor noise land in different places on each frame. Stacking then rejects them, which avoids the \u201cwalking noise\u201d streaks you can get with color cameras.</li><li>Leave it off only when you aren\u2019t guiding, or for very short-exposure work like planets.</li>`}</ul></div>
+ <div><b>Calibration</b><ul class="note">${SSd?'<li>Calibration is handled in the smart telescope\u2019s own app; follow its steps.</li>':`<li>${esc(dkTxt)}</li><li>Take new flats if you changed the camera rotation, focus or optical train since your last flats.</li>`}</ul>
+ <b>Progress</b><ul class="note"><li>${hk?`You already have ${hk.toFixed(1)} h on this target with the ${ck}. Tonight would bring it to about ${(hk+r.subs*sub/3600).toFixed(1)} h.`:h?`You have data on this target with another camera (${esc(Object.keys(h).join(', '))}).`:'No data on this target in your index yet.'}</li></ul></div></div>
+ <h3 style="margin-top:16px">Where it is in the sky</h3><div class="grid2" style="align-items:start"><div id="skyc"></div><div><label>Time<input type="range" id="skyt" min="0" max="${Math.max(0,N.dark.length-1)}" step="1" value="${skyI??0}" style="width:100%"></label><p class="note" id="skytx"></p><p class="note">Chart as if lying on your back looking up: north at top, east on the left. Center is straight overhead, outer circle the horizon, rings at 30° and 60°, dashed ring your limit. Dotted orange line is the target’s path through the dark hours. Grey dots are bright stars to help you find the area.</p></div></div></div>`;
+ const di=N.dark.length?N.s.indexOf(N.dark[0]):0;
+ if(skyI==null||skyI>=N.dark.length){const now=Date.now(),k=N.dark.findIndex(y=>y.t>=now);skyI=k>0?k:Math.max(0,N.dark.findIndex(y=>y.t>=r.w0))}
+ $('skyt').value=skyI;
+ const drawSky=()=>{const o=skySVG(r.t,N,st,di+skyI,L);$('skyc').innerHTML=o.svg;$('skytx').textContent=o.text};
+ drawSky();$('skyt').oninput=()=>{skyI=+$('skyt').value;drawSky()};
+}
+
+// ---- My setup: profile load/save, sites, gear
+{const cur=()=>PROF?JSON.parse(JSON.stringify(PROF)):{version:1,sites:[],history:{},darks:[]};
+ const store=(o,msg)=>{try{localStorage.setItem('np_profile',JSON.stringify(o));$('pmsg').textContent=msg+' Reloading\u2026';setTimeout(()=>location.reload(),600)}catch(e){$('pmsg').textContent='Could not save in this browser.'}};
+ const valid=o=>o&&typeof o==='object'&&(!o.sites||Array.isArray(o.sites));
+ const load=txt=>{try{const o=JSON.parse(txt);if(!valid(o))throw 0;store(o,'Profile loaded.')}catch(e){$('pmsg').textContent='That doesn\u2019t look like a planner profile file.'}};
+ $('pstat').textContent=PROF?`Profile: ${PROF.name||'yours'}. ${(PROF.sites||[]).length} site(s), ${SCOPES.length} scope(s), ${CAMS.length-SMARTCAMS.size} camera(s). Stored only in this browser.`:'No profile yet: showing the full gear library and an example site. Add your sites and gear below, or load your profile file.';
+ $('pfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(load)};
+ $('ppaste').onclick=()=>{$('pbox').hidden=!$('pbox').hidden};
+ $('papply').onclick=()=>load($('ptext').value);
+ $('pcopy').onclick=()=>{navigator.clipboard?.writeText(JSON.stringify(cur(),null,1)).then(()=>$('pmsg').textContent='Profile copied. Paste it into a note or file to keep it safe.',()=>$('pmsg').textContent='Copy was blocked here.')};
+ $('psave').onclick=()=>{try{const b=new Blob([JSON.stringify(cur(),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='night-planner-profile.json';document.body.appendChild(a);a.click();a.remove();$('pmsg').textContent='Saved as night-planner-profile.json.'}catch(e){$('pmsg').textContent='Saving files is blocked here; use Copy profile instead.'}};
+ let armed=false;$('pclear').onclick=()=>{if(!armed){armed=true;$('pclear').textContent='Tap again to remove';setTimeout(()=>{armed=false;$('pclear').textContent='Remove profile'},4000);return}try{localStorage.removeItem('np_profile')}catch(e){}location.reload()};
+ // sites
+ const P2=cur();
+ $('slist').innerHTML=(P2.sites||[]).map((x,i)=>`<li>${esc(x.name)} (${(+x.lat).toFixed(2)}, ${(+x.lon).toFixed(2)}), min ${esc(x.minalt)}° <button data-i="${i}" class="sdel">Remove</button></li>`).join('')||'<li>No sites yet.</li>';
+ for(const b of document.querySelectorAll('.sdel'))b.onclick=()=>{const o=cur();o.sites.splice(+b.dataset.i,1);store(o,'Site removed.')};
+ $('sfind').onclick=async()=>{const q=$('stown').value.trim();if(!q)return;$('sres').textContent='Searching\u2026';
+  try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name='+encodeURIComponent(q.split(',')[0]));const d=await r.json();const res=d.results||[];
+   $('sres').innerHTML=res.length?res.map((x,i)=>`<button data-i="${i}" class="sres">${esc([x.name,x.admin1,x.country_code].filter(Boolean).join(', '))}</button>`).join(''):'No match. Enter latitude and longitude instead.';
+   for(const b of document.querySelectorAll('.sres'))b.onclick=()=>{const x=res[+b.dataset.i];$('slat').value=(+x.latitude).toFixed(2);$('slon').value=(+x.longitude).toFixed(2);if(!$('sname').value)$('sname').value=x.name}}
+  catch(e){$('sres').textContent='Town search isn\u2019t available here. Enter latitude and longitude instead.'}};
+ $('sadd').onclick=()=>{const lat=+$('slat').value,lon=+$('slon').value,nm=$('sname').value.trim();if(!nm||!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180||(!lat&&!lon)){$('pmsg').textContent='Give the site a name and valid coordinates.';return}
+  const o=cur();o.sites=o.sites||[];o.sites.push({id:'s'+Date.now().toString(36),name:nm,lat:+lat.toFixed(2),lon:+lon.toFixed(2),minalt:+$('smin').value||30,bortle:+$('sbort').value});store(o,'Site added.')};
+ // gear
+ const cats=[['scopes','Scopes',x=>`${x[0]} (${x[1]} mm)`],['cams','Cameras',x=>x[0]],['mounts','Mounts',x=>x[0]],['guides','Guide scopes',x=>x[0]],['filters','Filters',x=>`${x[0]}${x[2]&&x[2]!=='built-in'?` (${x[2]}″)`:''}`]];
+ const own={scopes:P2.scopes||[],cams:P2.cams||[],mounts:P2.mounts||[],guides:P2.guides||[],filters:P2.filters||[]};
+ const opts={};for(const [k] of cats){const m=new Map();for(const x of own[k])m.set(x[0],x);for(const x of LIB[k])if(!m.has(x[0]))m.set(x[0],x);opts[k]=[...m.values()]}
+ const draw=()=>{$('glist').innerHTML=cats.map(([k,lab,f])=>`<div><b>${lab}</b>${opts[k].map((x,i)=>`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:36px"><input type="checkbox" data-k="${k}" data-i="${i}" style="min-height:0;width:20px;height:20px"${own[k].some(y=>y[0]===x[0])?' checked':''}>${esc(f(x))}</label>`).join('')}</div>`).join('')};draw();
+ $('cadd').onclick=()=>{const n=$('cname').value.trim(),fl=+$('cfl').value;if(!n||!(fl>0))return;const x=[n,fl,+$('cf').value||null,+$('clb').value||null,null];opts.scopes.unshift(x);own.scopes.push(x);draw()};
+ $('kadd').onclick=()=>{const n=$('kname').value.trim(),w=+$('kw').value,h=+$('kh').value,px=+$('kpx').value;if(!n||!(w>0&&h>0&&px>0))return;const x=[n,w,h,px,+$('kmono').value];opts.cams.unshift(x);own.cams.push(x);draw()};
+ $('gsave').onclick=()=>{const o=cur();for(const [k] of cats){o[k]=[...document.querySelectorAll(`#glist input[data-k="${k}"]:checked`)].map(c=>opts[k][+c.dataset.i])}store(o,'Gear saved.')};
+}
+
+// ---- events
+const isSee=()=>SMART.has(SCOPES[+$('scope').value][0]);
+function syncSee(){const ss=isSee();const sn=SCOPES[+$('scope').value][0];if(ss)$('cam').value=SMARTCAM[sn];else if(SMARTCAMS.has(+$('cam').value)){$('cam').value=0;if(+$('sub').value<60)$('sub').value=180}$('cam').disabled=ss;$('mount').disabled=ss;$('guide').disabled=ss;if(ss&&+$('sub').value>30)$('sub').value=10;if(ss&&FSZ(+$('filt').value)!=='built-in'&&FK(+$('filt').value)!=='none')$('filt').value=0;if(!ss&&FSZ(+$('filt').value)==='built-in')$('filt').value=0}
+const persist=()=>{syncSee();S.site=+$('site').value;S.scope=+$('scope').value;S.cam=+$('cam').value;S.filt=+$('filt').value;S.sub=+$('sub').value;S.mount=+$('mount').value;S.guide=+$('guide').value;S.seeing=$('seeing').value;save();render()};
+['scope','cam','filt','sub','date','mount','guide','seeing'].forEach(id=>$(id).addEventListener('change',persist));
+$('ftgt').addEventListener('change',()=>{S.ftgt=$('ftgt').value;save();render()});
+$('site').addEventListener('change',()=>{persist();loadLim();fetchFC(false)});
+['minalt','cgo','cno','gust','rain','cold'].forEach(id=>$(id).addEventListener('change',()=>{const k=site().id;S.lim[k]=S.lim[k]||{};S.lim[k][id]=+$(id).value;save();render()}));
+$('red').addEventListener('click',()=>{S.red=!S.red;document.documentElement.classList.toggle('red',S.red);$('red').classList.toggle('on',S.red);$('red').setAttribute('aria-pressed',String(S.red));save()});
+$('mcloud').addEventListener('change',()=>{S.mc=S.mc||{};const v=$('mcloud').value;if(v==='')delete S.mc[mkey()];else S.mc[mkey()]=+v;save();render()});
+syncSee();loadLim();render();fetchFC(false);
+$('fcref').addEventListener('click',()=>fetchFC(true));
+}
+</script>
+</body>
+</html>

@@ -124,6 +124,20 @@ tr.t:hover{background:rgba(var(--glow),.05)}tr.sel{background:rgba(var(--glow),.
 .nlstate{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border:1px solid var(--line);border-radius:4px}
 .nlstate.live{color:var(--no);border-color:var(--no)}
 [hidden]{display:none!important}
+.tgrade{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;flex-basis:100%;padding:10px;border:1px dashed var(--line);border-radius:6px}
+.nlcard{border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:12px;background:var(--bg)}.nlcard h3{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:10px;font-weight:500}
+.nlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}.nlrow:first-of-type{border-top:0}
+.nlnums{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.lbl{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-right:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#nlog button,#nlog .chip{min-height:52px;min-width:52px;font-size:13px}
+.chip{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border:1px solid var(--line);border-radius:6px;cursor:pointer;color:var(--ink);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.chip.on{background:rgba(var(--glow),.16);border-color:var(--acc);color:var(--ink)}
+.stepper{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:6px}.stepper button{border:0;border-radius:0;font-size:22px!important;width:56px}.stepper b{min-width:56px;text-align:center;font-size:18px;font-weight:500}
+button.big{min-height:60px!important;font-size:14px!important;padding:0 22px}
+.inl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:6px 0 0 12px}.inl input{width:9em;min-height:44px}
+textarea{width:100%;font:16px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:10px}
+.nlents{max-height:260px;overflow:auto;padding-left:18px}.filebtn{text-transform:uppercase}
+
 .leg{grid-template-columns:96px minmax(0,1fr)}.verdict{grid-template-columns:minmax(180px,auto) minmax(0,1fr);gap:24px;padding:20px 22px}.conf{margin-top:10px}
 header{border-bottom:0}
 :root.red button.on,:root.red button.primary{background:#2a0603;color:var(--ink);border-color:var(--acc)}:root.red .call.NO-GO{color:#b0301f}
@@ -636,53 +650,98 @@ function panelSum(){const L=lim();$('limsum').textContent=`${site().name}: min a
 const VIEWS=['plan','night','setup'];function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan';document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('cur',a.dataset.tab===v));window.scrollTo(0,0)}
 const goView=v=>{if(location.hash==='#'+v)route();else location.hash=v};window.addEventListener('hashchange',()=>{route();try{render()}catch(e){}});
 
-// ---- Night log (dive-log style). Stored in this browser; "Save log file" exports JSON for intake.
+// ---- Night log v2 (dive-log style). The camera records frames; this records the plan, context and story.
 let NL=null,NLS=[];try{NL=JSON.parse(localStorage.getItem('np_nl_active')||'null');NLS=JSON.parse(localStorage.getItem('np_nl_logs')||'[]')}catch(e){}
-const nlSave=()=>{try{localStorage.setItem('np_nl_active',JSON.stringify(NL));localStorage.setItem('np_nl_logs',JSON.stringify(NLS))}catch(e){}};
+const nlSave=()=>{try{localStorage.setItem('np_nl_active',JSON.stringify(NL));localStorage.setItem('np_nl_logs',JSON.stringify(NLS))}catch(e){const m=$('nlmsg');if(m)m.textContent='Storage is full: save the log file now.'}};
 const nlNow=()=>new Date().toISOString();
 const nlT=iso=>new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 const slug=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)||'site';
 const nlFile=l=>`${l.plan.night}_${slug(l.plan.site)}.nightlog.json`;
+// photos live in IndexedDB (too big for localStorage); the log keeps their ids
+const PDB=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('bluedot',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+const pPut=async(id,data)=>{const db=await PDB();return new Promise((ok,no)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(data,id);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})};
+const pGet=async id=>{const db=await PDB();return new Promise(ok=>{const q=db.transaction('photos').objectStore('photos').get(id);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})};
+const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.8))};img.onerror=no;img.src=URL.createObjectURL(file)});
 function nlRig(){const sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value];return {scope:sc[0],focal_mm:sc[1],f_ratio:sc[2],camera:cm[0],filter:FILTS[+$('filt').value],mount:SMART.has(sc[0])?null:MOUNTS[+$('mount').value][0],guide:SMART.has(sc[0])?null:GUIDES[+$('guide').value][0],sub_s:+$('sub').value,seeing_arcsec:+$('seeing').value}}
 function nlTarget(id){const r=LAST&&LAST.rows.find(x=>x.t[0]===id),t=T.find(x=>x[0]===id);if(!t)return null;
- return {id:t[0],name:t[1],asiair_name:t[0],window:r&&r.w0?[new Date(r.w0).toISOString(),new Date(r.w1).toISOString()]:null,planned_subs:r?r.subs:null,sub_s:+$('sub').value,filter:FILTS[+$('filt').value]}}
+ return {id:t[0],name:t[1],asiair_name:t[0],window:r&&r.w0?[new Date(r.w0).toISOString(),new Date(r.w1).toISOString()]:null,planned_subs:r?r.subs:null,sub_s:+$('sub').value,filter:FILTS[+$('filt').value],got_subs:null}}
+const CAL=[['darks','Darks'],['flats','Flats'],['bias','Bias / dark flats']];
+const CALM=[['new','New'],['library','Use library'],['none','None'],['later','Later']];
+const COND=[['sky','Sky as you saw it',[['1','1 poor'],['2','2'],['3','3'],['4','4'],['5','5 superb']]],['wind','Wind',[['calm','Calm'],['breezy','Breezy'],['windy','Windy']]],['dew','Dew',[['none','None'],['some','Some'],['heavy','Heavy']]],['cold','Cold',[['mild','Mild'],['cold','Cold'],['brutal','Brutal']]],['moon','Moon glare',[['no','No'],['some','Some'],['strong','Strong']]]];
+const QEV=['Guiding lost','Clouds came in','Clouds cleared','Refocused','Meridian flip OK','Meridian flip failed','Dew on optics','Battery / power','Wi-Fi dropped','Plate solve failed'];
 function nlStart(){const F=LAST&&LAST.FS;
- NL={format:'bluedot-nightlog',version:1,
+ NL={format:'bluedot-nightlog',version:2,
   plan:{night:$('date').value,site:site().name,bortle:site().bortle??null,rig:nlRig(),targets:[],
+   calibration:{darks:{mode:DARKS&&DARKS.length?'library':'later',count:20},flats:{mode:'later',count:30},bias:{mode:'library',count:30}},
    dark:LAST&&LAST.N.dark.length?[new Date(LAST.N.dark0).toISOString(),new Date(LAST.N.dark1).toISOString()]:null,
    moon_pct:LAST?Math.round(LAST.N.illum*100):null,
    forecast:{call:LAST?LAST.call:null,confidence:F?F.conf:null,cloud_pct:F?Math.round(F.cc):null,models:F?Object.fromEntries(F.per.map(p=>[p.nm,Math.round(p.cc)])):null,outlier:F&&F.out?F.out.p.nm:null,nws_pct:F&&F.nw!=null?Math.round(F.nw):null,gust_mph:F?Math.round(F.gu):null,low_f:F?Math.round(F.tp):null,downloaded:F?new Date(F.at).toISOString():null,reasons:LAST?LAST.why:[]}},
-  field:{start:nlNow(),end:null,entries:[]},
+  field:{start:nlNow(),end:null,conditions:{},companions:'',entries:[],photos:[]},
+  wrapup:{rating:null,highlight:'',lessons:'',calibration_done:{}},
   actual:null,results:null};
  const ft=$('ftgt').value;if(ft){const x=nlTarget(ft);if(x)NL.plan.targets.push(x)}
- nlSave();nlRender()}
-function nlRender(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.textContent=NL&&!NL.field.end?' ● LIVE':''}if(!force&&b.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+ nlSave();nlRender(true)}
+const chip=(attr,val,label,on)=>`<button class="chip${on?' on':''}" ${attr}="${esc(val)}">${esc(label)}</button>`;
+const step=(attr,val)=>`<span class="stepper"><button ${attr}="-">−</button><b class="mono">${val??'–'}</b><button ${attr}="+">+</button></span>`;
+function nlRender(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.textContent=NL&&!NL.field.end?' ● LIVE':''}
+ if(!force&&b.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  if(!NL){$('nlsum').textContent=NLS.length?`No night running. ${NLS.length} saved night${NLS.length>1?'s':''}.`:'No night running.';
-  b.innerHTML=`<p class="note">Start a night when you are set up. It records the site, rig, filter, sub length, the target you are framing and tonight's forecast call. During the night add hiccups, lessons and notes; at the end save the log file for processing.</p><div class="ctl"><button id="nlstart" class="primary">▶ Start night</button><a href="#plan" class="note" style="align-self:center">or pick a target in Plan and tap Start night there</a></div>`+nlPast();
+  b.innerHTML=`<p class="note">The camera records the frames. This records what it can't: the plan, the site and filter, the conditions you felt, what happened, and the story of the night.</p><div class="ctl"><button id="nlstart" class="primary big">▶ Start night</button><a href="#plan" class="note" style="align-self:center">or pick a target in Plan and tap Start night there</a></div>`+nlPast();
   $('nlstart').onclick=nlStart;nlPastWire();return}
- const p=NL.plan,f=NL.field,r=p.rig;
- $('nlsum').textContent=`${f.end?'Ended':'Running'}: ${p.site}, ${p.night}, ${p.targets.map(t=>t.id).join(', ')||'no target yet'}`;
+ const p=NL.plan,f=NL.field,w=NL.wrapup,r=p.rig,c=p.calibration,cd=f.conditions;
  const el=Math.round(((f.end?Date.parse(f.end):Date.now())-Date.parse(f.start))/60000);
- b.innerHTML=`<div class="nlhead"><span class="nlstate${f.end?'':' live'}">${f.end?'Ended':'● Live'}</span><span class="mono">${Math.floor(el/60)} h ${String(el%60).padStart(2,'0')} min</span><span class="note">Dark until ${p.dark?nlT(p.dark[1]):'?'} · Moon ${p.moon_pct??'?'}% · Call at start ${esc(p.forecast.call||'none')}</span></div><p><b>${esc(p.site)}</b>, night of ${esc(p.night)}. Started ${nlT(f.start)}${f.end?`, ended ${nlT(f.end)}`:''}.<br><span class="note">${esc(r.scope)} + ${esc(r.camera)}, ${esc(r.filter)}, ${r.sub_s} s subs${r.mount?`, ${esc(r.mount)}`:''}. Forecast call at start: ${esc(p.forecast.call||'none')}${p.forecast.confidence?` (confidence ${p.forecast.confidence})`:''}.</span></p>
- <b>Targets</b><ul class="note">${p.targets.map((t,i)=>`<li>${esc(t.id)} ${esc(t.name)}: ${t.planned_subs??'?'} × ${t.sub_s} s planned, ${esc(t.filter)}. <label style="display:inline-flex;flex-direction:row;gap:6px;align-items:center">ASIAIR name<input data-an="${i}" value="${esc(t.asiair_name)}" style="width:9em"></label></li>`).join('')||'<li>None yet.</li>'}</ul>
- <div class="ctl"><button id="nladdt">Add the target I'm framing (${esc($('ftgt').value||'')})</button><button id="nlrig">Update rig to current selection</button></div>
- <div class="ctl" style="margin-top:8px"><label style="flex:1">Note<input id="nltext" placeholder="e.g. guiding lost at 11:40, wind" style="width:100%"></label></div>
- <div class="ctl"><button data-k="hiccup">+ Hiccup</button><button data-k="lesson">+ Lesson</button><button data-k="note">+ Note</button></div>
- <ul class="note">${f.entries.map(e=>`<li>${nlT(e.t)} <b>${e.kind}</b>: ${esc(e.text)}</li>`).join('')}</ul>
- <div class="ctl">${f.end?'':'<button id="nlend">End night</button>'}<button id="nlfile">Save log file</button><button id="nldone">${f.end?'Close and keep':'Close'}</button><button id="nldrop">Discard</button></div><p class="note" id="nlmsg"></p>`+nlPast();
+ $('nlsum').textContent=`${f.end?'Ended':'Running'}: ${p.site}, ${p.night}, ${p.targets.map(t=>t.id).join(', ')||'no target yet'}`;
+ b.innerHTML=`<div class="nlhead"><span class="nlstate${f.end?'':' live'}">${f.end?'Ended':'● Live'}</span><span class="mono">${Math.floor(el/60)} h ${String(el%60).padStart(2,'0')} min</span><span class="note">${esc(p.site)} · dark until ${p.dark?nlT(p.dark[1]):'?'} · Moon ${p.moon_pct??'?'}% · call at start ${esc(p.forecast.call||'none')}</span></div>
+ <div class="nlcard"><h3>Rig</h3><p class="note">${esc(r.scope)} + ${esc(r.camera)} · ${esc(r.filter)}${r.mount?` · ${esc(r.mount)}`:''}${r.guide?` · guide ${esc(r.guide)}`:''}</p><button id="nlrig">Update rig to Plan selection</button></div>
+ <div class="nlcard"><h3>Lights</h3>${p.targets.map((t,i)=>`<div class="nlrow"><div><b>${esc(t.id)}</b> <span class="note">${esc(t.name)} · ${esc(t.filter)}</span><label class="inl">ASIAIR name<input data-an="${i}" value="${esc(t.asiair_name)}"></label></div><div class="nlnums"><span><span class="lbl">Subs</span>${step(`data-ts${i}`,t.planned_subs)}</span><span><span class="lbl">Seconds</span>${step(`data-te${i}`,t.sub_s)}</span><span class="note mono">≈ ${t.planned_subs&&t.sub_s?(t.planned_subs*t.sub_s/3600).toFixed(1):'–'} h</span></div>
+  ${t.done?`<div class="tgrade"><span class="lbl">Done ${nlT(t.done)} · subs you got</span>${step('data-tg'+i,t.got_subs??t.planned_subs)}<span class="lbl">Grade</span><span class="chips">${[1,2,3,4,5].map(v=>chip('data-tr'+i,v,'★'.repeat(v),t.rating===v)).join('')}</span><label style="flex-basis:100%">How it went with ${esc(t.id)}<input data-tn="${i}" value="${esc(t.note||'')}" placeholder="optional, dictate if you like"></label></div>`:`<button data-tdone="${i}">✓ Done with ${esc(t.id)}</button>`}</div>`).join('')||'<p class="note">No target yet.</p>'}
+  <button id="nladdt">+ Add the target framed in Plan (${esc($('ftgt').value||'')})</button></div>
+ <div class="nlcard"><h3>Calibration plan</h3>${CAL.map(([k,lab])=>`<div class="nlrow"><div><b>${lab}</b></div><div class="chips">${CALM.map(([m,ml])=>chip('data-cm',k+'|'+m,ml,c[k].mode===m)).join('')}${c[k].mode==='new'?step('data-cc'+k,c[k].count):''}</div></div>`).join('')}</div>
+ <div class="nlcard"><h3>Conditions you felt</h3>${COND.map(([k,lab,opts])=>`<div class="nlrow"><div><b>${lab}</b></div><div class="chips">${opts.map(([v,vl])=>chip('data-cd',k+'|'+v,vl,cd[k]===v)).join('')}</div></div>`).join('')}
+  <label>Who was there<input id="nlcomp" value="${esc(f.companions||'')}" placeholder="optional"></label></div>
+ <div class="nlcard"><h3>What happened</h3><div class="chips">${QEV.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+  <label style="margin-top:10px">Note (tap the keyboard's microphone to dictate)<textarea id="nltext" rows="2" placeholder="e.g. lost guiding behind the maple at 11:40"></textarea></label>
+  <div class="chips"><button data-k="hiccup">+ Hiccup</button><button data-k="lesson">+ Lesson</button><button data-k="note">+ Note</button><label class="chip filebtn">📷 Photo<input type="file" id="nlphoto" accept="image/*" capture="environment" hidden></label></div>
+  <ul class="note nlents">${f.entries.slice().reverse().map(e=>`<li><span class="mono">${nlT(e.t)}</span> <b>${e.kind}</b> ${esc(e.text)}</li>`).join('')}</ul>
+  ${f.photos.length?`<p class="note">${f.photos.length} photo${f.photos.length>1?'s':''} attached.</p>`:''}</div>
+ ${f.end?`<div class="nlcard"><h3>Wrap-up: the whole night</h3>${p.targets.map((t,i)=>t.done?'':`<div class="nlrow"><div><b>${esc(t.id)}</b> <span class="note">subs you got</span></div>${step('data-tg'+i,t.got_subs??t.planned_subs)}</div>`).join('')}
+  ${CAL.filter(([k])=>c[k].mode==='new'||c[k].mode==='later').map(([k,lab])=>`<div class="nlrow"><div><b>${lab}</b> <span class="note">taken?</span></div><div class="chips">${['yes','no','tomorrow'].map(v=>chip('data-cdone',k+'|'+v,v,w.calibration_done[k]===v)).join('')}</div></div>`).join('')}
+  <div class="nlrow"><div><b>Whole night</b> <span class="note">overall experience</span></div><div class="chips">${[1,2,3,4,5].map(v=>chip('data-rate',v,'★'.repeat(v),w.rating===v)).join('')}</div></div>
+  <label>Highlight of the night<textarea id="nlhi" rows="2">${esc(w.highlight)}</textarea></label>
+  <label>Lessons for next time<textarea id="nlles" rows="2">${esc(w.lessons)}</textarea></label></div>`:''}
+ <div class="chips" style="margin-top:12px">${f.end?'<button id="nlreopen">Resume night</button>':'<button id="nlend" class="primary big">■ End night</button>'}<button id="nlfile" class="${f.end?'primary big':''}">Save log file</button><button id="nldone">${f.end?'Close and keep':'Close'}</button><button id="nldrop">Discard</button></div><p class="note" id="nlmsg"></p>`+nlPast();
+ const up=()=>{nlSave();nlRender(true)};
  b.querySelectorAll('[data-an]').forEach(el=>el.onchange=()=>{p.targets[+el.dataset.an].asiair_name=el.value.trim();nlSave()});
- $('nladdt').onclick=()=>{const id=$('ftgt').value;if(id&&!p.targets.some(t=>t.id===id)){const x=nlTarget(id);if(x){p.targets.push(x);nlSave();nlRender()}}};
- $('nlrig').onclick=()=>{p.rig=nlRig();f.entries.push({t:nlNow(),kind:'note',text:`Rig changed to ${p.rig.scope} + ${p.rig.camera}, ${p.rig.filter}`});nlSave();nlRender()};
- b.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{const v=$('nltext').value.trim();if(!v){$('nltext').focus();return}f.entries.push({t:nlNow(),kind:el.dataset.k,text:v});nlSave();nlRender()});
- if($('nlend'))$('nlend').onclick=()=>{f.end=nlNow();nlSave();nlRender()};
+ p.targets.forEach((t,i)=>{b.querySelectorAll(`[data-ts${i}]`).forEach(el=>el.onclick=()=>{t.planned_subs=Math.max(0,(t.planned_subs||0)+(el.getAttribute('data-ts'+i)==='+'?5:-5));up()});
+  b.querySelectorAll(`[data-te${i}]`).forEach(el=>el.onclick=()=>{const L=[10,15,30,60,90,120,180,240,300,600],k=L.indexOf(t.sub_s);t.sub_s=el.getAttribute('data-te'+i)==='+'?L[Math.min(L.length-1,(k<0?5:k)+1)]:L[Math.max(0,(k<0?5:k)-1)];up()});
+  b.querySelectorAll(`[data-tr${i}]`).forEach(el=>el.onclick=()=>{t.rating=+el.getAttribute('data-tr'+i);up()});
+  b.querySelectorAll(`[data-tg${i}]`).forEach(el=>el.onclick=()=>{t.got_subs=Math.max(0,(t.got_subs??t.planned_subs??0)+(el.getAttribute('data-tg'+i)==='+'?1:-1));up()})});
+ b.querySelectorAll('[data-tdone]').forEach(el=>el.onclick=()=>{const t=p.targets[+el.dataset.tdone];t.done=nlNow();if(t.got_subs==null)t.got_subs=t.planned_subs;f.entries.push({t:nlNow(),kind:'event',text:'Done with '+t.id});up()});
+ b.querySelectorAll('[data-tn]').forEach(el=>el.onchange=()=>{p.targets[+el.dataset.tn].note=el.value.trim();nlSave()});
+ b.querySelectorAll('[data-cm]').forEach(el=>el.onclick=()=>{const [k,m]=el.dataset.cm.split('|');c[k].mode=m;up()});
+ CAL.forEach(([k])=>b.querySelectorAll('[data-cc'+k+']').forEach(el=>el.onclick=()=>{c[k].count=Math.max(0,c[k].count+(el.getAttribute('data-cc'+k)==='+'?5:-5));up()}));
+ b.querySelectorAll('[data-cd]').forEach(el=>el.onclick=()=>{const [k,v]=el.dataset.cd.split('|');if(cd[k]===v)delete cd[k];else{cd[k]=v;f.entries.push({t:nlNow(),kind:'conditions',text:`${k}: ${v}`})}up()});
+ b.querySelectorAll('[data-q]').forEach(el=>el.onclick=()=>{f.entries.push({t:nlNow(),kind:'event',text:el.dataset.q});up()});
+ b.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{const v=$('nltext').value.trim();if(!v){$('nltext').focus();return}f.entries.push({t:nlNow(),kind:el.dataset.k,text:v});up()});
+ b.querySelectorAll('[data-cdone]').forEach(el=>el.onclick=()=>{const [k,v]=el.dataset.cdone.split('|');w.calibration_done[k]=v;up()});
+ b.querySelectorAll('[data-rate]').forEach(el=>el.onclick=()=>{w.rating=+el.dataset.rate;up()});
+ $('nlcomp').onchange=e=>{f.companions=e.target.value.trim();nlSave()};
+ if($('nlhi')){$('nlhi').onchange=e=>{w.highlight=e.target.value.trim();nlSave()};$('nlles').onchange=e=>{w.lessons=e.target.value.trim();nlSave()}}
+ $('nlphoto').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const d=await shrink(fl),id='p'+Date.now();await pPut(id,d);f.photos.push({id,t:nlNow()});f.entries.push({t:nlNow(),kind:'photo',text:'Photo added'});up()}catch(err){$('nlmsg').textContent='Could not save the photo.'}};
+ $('nladdt').onclick=()=>{const id=$('ftgt').value;if(id&&!p.targets.some(t=>t.id===id)){const x=nlTarget(id);if(x){p.targets.push(x);up()}}};
+ $('nlrig').onclick=()=>{p.rig=nlRig();f.entries.push({t:nlNow(),kind:'note',text:`Rig changed to ${p.rig.scope} + ${p.rig.camera}, ${p.rig.filter}`});up()};
+ if($('nlend'))$('nlend').onclick=()=>{f.end=nlNow();up();$('nlbody').scrollIntoView({block:'end'})};
+ if($('nlreopen'))$('nlreopen').onclick=()=>{f.end=null;up()};
  $('nlfile').onclick=()=>nlExport(NL);
- $('nldone').onclick=()=>{if(!f.end)f.end=nlNow();NLS.unshift(NL);NL=null;nlSave();nlRender()};
- let arm=0;$('nldrop').onclick=e=>{if(!arm){arm=1;e.target.textContent='Tap again to discard';return}NL=null;nlSave();nlRender()};
+ $('nldone').onclick=()=>{if(!f.end)f.end=nlNow();NLS.unshift(NL);NL=null;nlSave();nlRender(true)};
+ let arm=0;$('nldrop').onclick=e=>{if(!arm){arm=1;e.target.textContent='Tap again to discard';return}NL=null;nlSave();nlRender(true)};
  nlPastWire()}
-function nlPast(){return NLS.length?`<details style="margin-top:10px"><summary>Saved nights (${NLS.length})</summary><ul class="note">${NLS.map((l,i)=>`<li>${esc(l.plan.night)}, ${esc(l.plan.site)}: ${esc(l.plan.targets.map(t=>t.id).join(', ')||'no target')}, ${l.field.entries.length} notes <button data-px="${i}">Save file</button> <button data-pd="${i}">Delete</button></li>`).join('')}</ul></details>`:''}
+function nlPast(){return NLS.length?`<details style="margin-top:14px"><summary>Saved nights (${NLS.length})</summary><ul class="note">${NLS.map((l,i)=>`<li>${esc(l.plan.night)}, ${esc(l.plan.site)}: ${esc(l.plan.targets.map(t=>t.id).join(', ')||'no target')}${l.wrapup&&l.wrapup.rating?' · '+'★'.repeat(l.wrapup.rating):''} <button data-px="${i}">Save file</button> <button data-pd="${i}">Delete</button></li>`).join('')}</ul></details>`:''}
 function nlPastWire(){document.querySelectorAll('[data-px]').forEach(el=>el.onclick=()=>nlExport(NLS[+el.dataset.px]));
- document.querySelectorAll('[data-pd]').forEach(el=>{let arm=0;el.onclick=()=>{if(!arm){arm=1;el.textContent='Tap again to delete';return}NLS.splice(+el.dataset.pd,1);nlSave();nlRender()}})}
-async function nlExport(l){const name=nlFile(l),txt=JSON.stringify(l,null,1),msg=t=>{if($('nlmsg'))$('nlmsg').textContent=t};
+ document.querySelectorAll('[data-pd]').forEach(el=>{let arm=0;el.onclick=()=>{if(!arm){arm=1;el.textContent='Tap again to delete';return}NLS.splice(+el.dataset.pd,1);nlSave();nlRender(true)}})}
+async function nlExport(l){const name=nlFile(l),msg=t=>{if($('nlmsg'))$('nlmsg').textContent=t};
+ const out=JSON.parse(JSON.stringify(l));for(const ph of (out.field.photos||[])){try{ph.jpeg_data_url=await pGet(ph.id)}catch(e){}}
+ const txt=JSON.stringify(out,null,1);
  try{const file=new File([txt],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg(`Shared ${name}. Choose "Save to Files" or AirDrop.`);return}}catch(e){if(e&&e.name==='AbortError'){msg('Cancelled.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg(`Saved ${name} to Downloads.`)}catch(e){msg('Saving files is blocked here.')}}

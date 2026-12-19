@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-title" content="Blue Dot">
 <meta name="claude:search" content="A deep-sky astrophotography night planner for phone and iPad. Pick a site, date, telescope and camera to see the darkness window, moon, cloud forecast, a GO / MARGINAL / NO-GO call, a simple frame-versus-object size diagram with angle units explained, a sky position chart with compass directions, live multi-model cloud forecasts, a rig check for seeing, payload, guiding and filter fit, meridian flip times and dithering advice, and a ranked list of targets with framing, filter, sub count and calibration suggestions. Similar to an imaging session planner or observing planner with a Dark Mode - Red on by default to protect dark adaptation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#071a1f;--bg2:#0d262d;--bg3:#143640;--ink:#e8f4f2;--mut:#93b3b0;--acc:#ff7b5c;--go:#3ddc97;--mid:#f2c14e;--no:#ff5d5d;--line:#21474f}
-:root{--s0:#5a7f8a;--s1:#2f5865;--s2:#1a3d48;--s3:var(--go);--cl:232,244,242}
-:root.red{--bg:#000;--bg2:#0d0000;--bg3:#1a0000;--ink:#d83a2a;--mut:#8a2218;--acc:#e0402e;--go:#f05038;--mid:#b0301f;--no:#7a1a10;--line:#2a0603;--s0:#3a0905;--s1:#260603;--s2:#160302;--s3:#a8281a;--cl:200,50,35}
+:root{color-scheme:dark;--bg:#05070b;--bg2:#0a0e15;--bg3:#111722;--ink:#dce6f2;--mut:#7c8a9e;--acc:#6cc6ff;--go:#4ade80;--mid:#fbbf24;--no:#f87171;--line:#1b2432;--glow:108,198,255}
+:root{--s0:#3a4a5e;--s1:#25334a;--s2:#162238;--s3:#2b6cb0;--cl:220,230,242}
+:root.red{--glow:200,50,35;--bg:#000;--bg2:#0d0000;--bg3:#1a0000;--ink:#d83a2a;--mut:#8a2218;--acc:#e0402e;--go:#f05038;--mid:#b0301f;--no:#7a1a10;--line:#2a0603;--s0:#3a0905;--s1:#260603;--s2:#160302;--s3:#a8281a;--cl:200,50,35}
 :root.red img,:root.red svg{filter:none}
 .brand{display:flex;align-items:center;gap:12px;margin:4px 0 10px}.brand img{width:44px;height:44px;border-radius:10px}
 .brand b{font-family:Archivo,sans-serif;font-weight:800;font-size:clamp(18px,4.5vw,26px);letter-spacing:.2px}.brand small{display:block;color:var(--mut);font-size:13px}
@@ -79,26 +79,75 @@ details{margin-top:10px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.verdict{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- Blue Dot visual system ---- */
+body{font:15px/1.55 'IBM Plex Sans',system-ui,sans-serif;background:var(--bg) radial-gradient(1100px 380px at 50% -120px,rgba(var(--glow),.07),transparent 70%) no-repeat}
+h1,h2,h3,.call,.brand b{font-family:'Space Grotesk',system-ui,sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(24px,4.6vw,34px);font-weight:600}
+h2{font-size:13px;font-weight:500;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--mut);margin-bottom:14px}
+section.panel>h2{display:inline-block;margin-right:10px}
+label,th,.leg,.tlab,.fact span{font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+.fact b,.mono,td .note,#fcmsg{font-family:'JetBrains Mono',monospace}
+.fact b{font-size:18px;font-weight:500}
+header{background:rgba(10,14,21,.85);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+:root.red header{background:#000}
+.brand{margin:2px 0 12px}.brand img{width:38px;height:38px;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+.brand b{font-size:clamp(17px,3.6vw,22px);font-weight:600}.brand small{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.tabs{display:flex;gap:2px;align-items:stretch;border-bottom:1px solid var(--line);margin:0 -16px 14px;padding:0 16px;overflow-x:auto}
+.tabs a{font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:var(--mut);text-decoration:none;padding:12px 16px;border-bottom:2px solid transparent;display:flex;align-items:center;min-height:44px;white-space:nowrap}
+.tabs a.cur{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs a:hover{color:var(--ink)}
+.tabs .tabred{margin-left:auto;align-self:center}
+#livedot{color:var(--no);margin-left:6px;font-size:11px;letter-spacing:.08em}
+select,input,button{font:15px 'IBM Plex Sans',sans-serif;background:var(--bg3);border:1px solid var(--line);border-radius:6px}
+button{font-family:'JetBrains Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.1em;font-weight:500;background:transparent}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.primary,button.on{background:var(--acc);color:#04121d;border-color:var(--acc)}
+button.primary:hover{filter:brightness(1.1);color:#04121d}
+:root.red button.primary{color:#000}
+.verdict{background:var(--bg2);border:1px solid var(--line);border-radius:8px;position:relative;overflow:hidden}
+.verdict::before{content:'';position:absolute;inset:0 auto 0 0;width:3px;background:var(--mut)}
+.verdict:has(.call.GO)::before{background:var(--go)}.verdict:has(.call.MARGINAL)::before{background:var(--mid)}.verdict:has(.call.NO-GO)::before{background:var(--no)}
+.call{font-weight:700;letter-spacing:-.02em}
+.conf{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.12em}
+.fact{background:var(--bg2);border:1px solid var(--line);border-radius:6px}
+.row{border-radius:3px;height:18px}
+.det,section.panel,details.panel{background:var(--bg2);border:1px solid var(--line);border-radius:8px}
+section.panel{padding:16px;margin-top:16px}
+section{border-bottom:0}
+th,td{border-bottom:1px solid var(--line)}
+tr.t:hover{background:rgba(var(--glow),.05)}tr.sel{background:rgba(var(--glow),.09)}
+.pill{border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--line);background:transparent}
+.tlsum{font-family:'JetBrains Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.rigalert{border-radius:6px;border-width:1px;font-size:15px}
+.nlhead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline;margin-bottom:10px}
+.nlstate{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border:1px solid var(--line);border-radius:4px}
+.nlstate.live{color:var(--no);border-color:var(--no)}
+[hidden]{display:none!important}
+.leg{grid-template-columns:96px minmax(0,1fr)}.verdict{grid-template-columns:minmax(180px,auto) minmax(0,1fr);gap:24px;padding:20px 22px}.conf{margin-top:10px}
+header{border-bottom:0}
+:root.red button.on,:root.red button.primary{background:#2a0603;color:var(--ink);border-color:var(--acc)}:root.red .call.NO-GO{color:#b0301f}
+@media(max-width:600px){.verdict{grid-template-columns:1fr;gap:12px;padding:16px}.leg{grid-template-columns:72px minmax(0,1fr)}.tabs a{padding:12px 9px;letter-spacing:.08em;font-size:12px}.tabs .tabred{font-size:10px;padding:6px 8px;white-space:nowrap}.brand small{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header><div class="wrap">
   <div class="brand"><img src="logo.svg?v=2" alt=""><div><b>Blue Dot Dark Sky Planner</b><small>A field guide for deep-sky nights</small></div></div>
+  <nav class="tabs" role="tablist"><a href="#plan" data-tab="plan">Plan</a><a href="#night" data-tab="night">Night<span id="livedot"></span></a><a href="#setup" data-tab="setup">Setup</a><button id="red" aria-pressed="false" class="tabred">Dark Mode - Red</button></nav>
+  <div data-view="plan">
   <div class="top">
     <h1 id="ttl">Tonight's plan</h1>
     <div class="ctl">
       <label>Site<select id="site"></select></label>
       <label>Night of<input type="date" id="date"></label>
-      <button id="red" aria-pressed="false">Dark Mode - Red</button>
-      <button id="gonl">Night log</button><button id="gosetup">My setup</button><button id="golim">Limits</button>
     </div>
   </div>
   <div class="verdict">
-    <div class="call" id="call">…</div>
-    <div class="conf" id="conf"></div>
-    <div class="rigalert" id="rigalert"></div>
-    <ul class="why" id="why"><li>Working out the sky…</li></ul>
+    <div><div class="call" id="call">…</div>
+    <div class="conf" id="conf"></div></div>
+    <div><div class="rigalert" id="rigalert" style="margin:0 0 10px"></div>
+    <ul class="why" id="why"><li>Working out the sky…</li></ul></div>
   </div>
   <div class="facts" id="facts"></div>
   <div class="tl">
@@ -110,13 +159,14 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     <div class="ctl"><button id="fcref">Refresh forecast</button><span class="note" id="fcmsg"></span></div>
     <div class="ctl"><label>No live forecast here? Set the cloud level yourself from Clear Outside or Astrospheric<select id="mcloud"><option value="">Not entered</option><option value="5">Clear (0–10%)</option><option value="20">Mostly clear (10–30%)</option><option value="45">Partly cloudy (30–60%)</option><option value="75">Mostly cloudy (60–90%)</option><option value="95">Overcast</option></select></label><a id="lco" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Outside</a><a class="pill" href="https://www.astrospheric.com" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Astrospheric</a><a id="lnws" class="pill" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">NWS sky cover</a><a class="pill" href="https://www.meteoblue.com/en/weather/outdoorsports/seeing" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Meteoblue seeing</a><a class="pill" href="https://www.cleardarksky.com/csk/" style="min-height:44px;display:inline-flex;align-items:center;color:var(--acc)">Clear Sky Charts</a></div>
   </div>
+  </div>
 </div></header>
 
 <main class="wrap">
-<details class="panel" id="nlog"><summary><h2>Night log</h2><span class="note" id="nlsum"></span></summary>
+<section class="panel" id="nlog" data-view="night"><h2>Night log</h2><span class="note" id="nlsum"></span>
   <div id="nlbody"></div>
-</details>
-<details class="panel" id="setup"><summary><h2>My setup</h2><span class="note" id="setsum"></span></summary>
+</section>
+<section class="panel" id="setup" data-view="setup"><h2>My setup</h2><span class="note" id="setsum"></span>
   <p class="note" id="pstat"></p>
   <div class="ctl">
     <label style="display:inline-flex"><span class="pill" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">Load profile file</span><input type="file" id="pfile" accept=".json,application/json" hidden></label>
@@ -152,8 +202,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     </div>
     <button id="gsave" style="margin-top:10px">Save my gear</button>
   </details>
-</details>
-<details class="panel" id="limits"><summary><h2>Your limits</h2><span class="note" id="limsum"></span></summary>
+</section>
+<section class="panel" id="limits" data-view="setup"><h2>Your limits</h2><span class="note" id="limsum"></span>
   <div class="rig">
     <label>Min altitude here (°)<input type="number" id="minalt" min="0" max="70" step="1"></label>
     <label>GO if clouds ≤ (%)<input type="number" id="cgo" min="0" max="100" step="5"></label>
@@ -173,8 +223,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     <li>Estimated subs assume about 10% lost to dithering, meridian flip and refocus. That figure is an assumption.</li>
     <li>"Your data so far" and the dark library come from your private profile, if it includes them.</li>
   </ul></details>
-</details>
-<section>
+</section>
+<section data-view="plan">
   <h2>Rig</h2>
   <div class="rig">
     <label>Scope<select id="scope"></select></label>
@@ -190,7 +240,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <div class="grid2" style="margin-top:12px;align-items:start"><div><label>Preview framing for<select id="ftgt"></select></label><p class="note" id="fnote"></p></div><div id="fbox"></div></div>
 </section>
 
-<section>
+<section data-view="plan">
   <h2>Targets for this night</h2>
   <p class="note">Only good fits for this night, site and rig are shown, ranked by usable dark hours above your minimum altitude and adjusted for Moon and framing. Tap a target for details.</p>
   <div id="det"></div>
@@ -486,7 +536,7 @@ function render(){try{panelSum()}catch(e){}
  const a=(N.sunset||N.t0)-3600000,b=(N.sunrise||N.t1)+3600000,span=b-a,seg=(arr)=>arr.map(([w,c,ti])=>`<div style="width:${w}%;background:${c}" title="${esc(ti||'')}"></div>`).join('');
  const runs=(f,cf)=>{const out=[];let cur=null;for(const x of N.s){if(x.t<a||x.t>b)continue;const k=f(x);if(!cur||cur.k!==k){cur={k,n:0};out.push(cur)}cur.n++}const tot=out.reduce((p,c)=>p+c.n,0);return out.map(o=>[o.n/tot*100,cf(o.k)])};
  $('rsky').innerHTML=seg(runs(x=>x.sa>-0.833?0:x.sa>-12?1:x.sa>-18?2:3,k=>['var(--s0)','var(--s1)','var(--s2)','var(--s3)'][k]));
- $('rmoon').innerHTML=seg(runs(x=>x.ma>0,k=>k?'var(--mid)':'transparent'));
+ $('rmoon').innerHTML=seg(runs(x=>x.ma>0,k=>k?'rgba(var(--cl),.38)':'transparent'));
  {const f=FC[st.id],rowsH=[];
   const mk=(list)=>{const cells=[];let p=a;for(const [t0,t1,c,ti] of list){const s0=Math.max(t0,a),e0=Math.min(t1,b);if(e0<=s0||c==null||isNaN(c))continue;if(s0>p)cells.push([(s0-p)/span*100,'transparent']);cells.push([(e0-s0)/span*100,`rgba(var(--cl),${(0.06+c/100*0.85).toFixed(2)})`,ti||Math.round(c)+'% cloud']);p=e0}return seg(cells)};
   if(f){for(const [id,nm] of MODELS){const m=f.m[id];if(!m||!m.cc.length)continue;rowsH.push(`<div class="leg"><span>${esc(nm)}</span><div class="row">${mk(f.t.map((t,i)=>[t,t+3600000,m.cc[i],`${m.cc[i]}% cloud (low ${m.lo[i]}, mid ${m.mi[i]}, high ${m.hi[i]})`]))}</div></div>`)}
@@ -523,7 +573,7 @@ function render(){try{panelSum()}catch(e){}
  const h=HIST[r.t[0]],hk=h&&h[ck];
  const svgW=600,H=160,pts=r.curve.map((v,i)=>`${(i/(r.curve.length-1)*svgW).toFixed(1)},${(H-Math.max(0,v)/90*H).toFixed(1)}`).join(' ');
  const dx0=N.dark0?(N.dark0-N.t0)/(N.t1-N.t0)*svgW:0,dx1=N.dark1?(N.dark1-N.t0)/(N.t1-N.t0)*svgW:0,ly=H-L.minalt/90*H;
- $('det').innerHTML=`<div class="det"><button id="detx" style="float:right">✕ Close</button><h3 style="font-size:24px">${esc(r.t[0])} ${esc(r.t[1])}</h3><p class="note">${TYPE[r.t[5]]} in ${esc(CON[r.t[0]]||'')}, about ${r.t[4]}′ (${(r.t[4]/60).toFixed(2)}°) across. <a href="${wiki(r.t)}" style="color:var(--acc)">Read about it on Wikipedia</a>.<br> Altitude from noon to noon; shaded area is darkness, dashed line your ${L.minalt}° limit.</p>
+ $('det').innerHTML=`<div class="det"><button id="detx" style="float:right">✕ Close</button><button id="detgo" class="primary" style="float:right;margin-right:8px">${NL&&!NL.field.end?'▶ Add to tonight’s log':'▶ Start night with '+esc(r.t[0])}</button><h3 style="font-size:24px">${esc(r.t[0])} ${esc(r.t[1])}</h3><p class="note">${TYPE[r.t[5]]} in ${esc(CON[r.t[0]]||'')}, about ${r.t[4]}′ (${(r.t[4]/60).toFixed(2)}°) across. <a href="${wiki(r.t)}" style="color:var(--acc)">Read about it on Wikipedia</a>.<br> Altitude from noon to noon; shaded area is darkness, dashed line your ${L.minalt}° limit.</p>
  <svg viewBox="0 0 ${svgW} ${H}" preserveAspectRatio="none" class="alt" role="img" aria-label="Altitude curve"><rect x="${dx0}" y="0" width="${Math.max(0,dx1-dx0)}" height="${H}" fill="var(--bg3)"/><line x1="0" x2="${svgW}" y1="${ly}" y2="${ly}" stroke="var(--mut)" stroke-dasharray="6 6"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
  <div class="grid2" style="margin-top:12px"><div><b>Acquisition</b><ul class="note"><li>Window: ${fmt(r.w0)} to ${fmt(r.w1)}, peaking at ${Math.round(r.mx)}°.</li><li>About ${r.subs} subs at ${sub}s (${fh(r.subs*sub/3600)}) tonight.</li><li>${esc(r.fl[0])}: target fills about ${Math.round(r.fr*100)}% of the short side of the frame.</li><li style="list-style:none;margin-left:-18px">${frameSVG(r.t,fw,fhh,false)}</li><li>Filter: ${esc(rec)}</li>${fWarn?`<li class="warn">${esc(fWarn)}</li>`:''}</ul>
  <b>Meridian flip</b><ul class="note"><li>${SMART.has(sc[0])?'Not needed: this smart telescope tracks in alt-azimuth mode, so there is no meridian flip.':r.tr?`<span class="warn">Flip around ${fmt(r.tr)}.</span> That is when ${esc(r.t[0])} crosses the meridian, the imaginary north\u2013south line through the point overhead, where it is at its highest. Make sure auto meridian flip is on in your capture app (ASIAIR, NINA and others) and nothing can snag cables. You lose about 5 to 10 minutes while it flips and re-centers.`:`No flip needed: ${esc(r.t[0])} doesn\u2019t cross the meridian during your window (${fmt(r.w0)} to ${fmt(r.w1)}).`}</li>${SMART.has(sc[0])?'':`<li>Why: most imaging mounts are German equatorial. Once the target crosses the meridian, the camera end of the scope would keep swinging toward the tripod legs and could hit them, so the mount swings to the other side and carries on. The image comes out rotated 180°, and stacking software handles that.</li>`}</ul>
@@ -583,9 +633,8 @@ $('red').addEventListener('click',()=>{S.red=!S.red;document.documentElement.cla
 $('mcloud').addEventListener('change',()=>{S.mc=S.mc||{};const v=$('mcloud').value;if(v==='')delete S.mc[mkey()];else S.mc[mkey()]=+v;save();render()});
 function panelSum(){const L=lim();$('limsum').textContent=`${site().name}: min altitude ${L.minalt}°, GO ≤${L.cgo}% cloud, NO-GO >${L.cno}%, gusts ${L.gust} mph, rain ${L.rain}%, cold ${L.cold}°F`;
  $('setsum').textContent=PROF?`${PROF.name||'Your'} profile loaded: ${(PROF.sites||[]).length} sites, ${SCOPES.length} scopes, ${CAMS.length-SMARTCAMS.size} cameras`:'No profile loaded yet: showing the demo site and the generic gear library'}
-const openP=id=>{const d=$(id);d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
-$('gosetup').addEventListener('click',()=>openP('setup'));$('golim').addEventListener('click',()=>openP('limits'));
-if(!PROF)$('setup').open=true;
+const VIEWS=['plan','night','setup'];function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan';document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('cur',a.dataset.tab===v));window.scrollTo(0,0)}
+const goView=v=>{if(location.hash==='#'+v)route();else location.hash=v};window.addEventListener('hashchange',()=>{route();try{render()}catch(e){}});
 
 // ---- Night log (dive-log style). Stored in this browser; "Save log file" exports JSON for intake.
 let NL=null,NLS=[];try{NL=JSON.parse(localStorage.getItem('np_nl_active')||'null');NLS=JSON.parse(localStorage.getItem('np_nl_logs')||'[]')}catch(e){}
@@ -607,13 +656,14 @@ function nlStart(){const F=LAST&&LAST.FS;
   actual:null,results:null};
  const ft=$('ftgt').value;if(ft){const x=nlTarget(ft);if(x)NL.plan.targets.push(x)}
  nlSave();nlRender()}
-function nlRender(force){const b=$('nlbody');if(!b)return;if(!force&&b.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+function nlRender(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.textContent=NL&&!NL.field.end?' ● LIVE':''}if(!force&&b.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
  if(!NL){$('nlsum').textContent=NLS.length?`No night running. ${NLS.length} saved night${NLS.length>1?'s':''}.`:'No night running.';
-  b.innerHTML=`<p class="note">Start a night when you are set up. It records the site, rig, filter, sub length, the target you are framing and tonight's forecast call. During the night add hiccups, lessons and notes; at the end save the log file for processing.</p><div class="ctl"><button id="nlstart">Start night</button></div>`+nlPast();
+  b.innerHTML=`<p class="note">Start a night when you are set up. It records the site, rig, filter, sub length, the target you are framing and tonight's forecast call. During the night add hiccups, lessons and notes; at the end save the log file for processing.</p><div class="ctl"><button id="nlstart" class="primary">▶ Start night</button><a href="#plan" class="note" style="align-self:center">or pick a target in Plan and tap Start night there</a></div>`+nlPast();
   $('nlstart').onclick=nlStart;nlPastWire();return}
  const p=NL.plan,f=NL.field,r=p.rig;
  $('nlsum').textContent=`${f.end?'Ended':'Running'}: ${p.site}, ${p.night}, ${p.targets.map(t=>t.id).join(', ')||'no target yet'}`;
- b.innerHTML=`<p><b>${esc(p.site)}</b>, night of ${esc(p.night)}. Started ${nlT(f.start)}${f.end?`, ended ${nlT(f.end)}`:''}.<br><span class="note">${esc(r.scope)} + ${esc(r.camera)}, ${esc(r.filter)}, ${r.sub_s} s subs${r.mount?`, ${esc(r.mount)}`:''}. Forecast call at start: ${esc(p.forecast.call||'none')}${p.forecast.confidence?` (confidence ${p.forecast.confidence})`:''}.</span></p>
+ const el=Math.round(((f.end?Date.parse(f.end):Date.now())-Date.parse(f.start))/60000);
+ b.innerHTML=`<div class="nlhead"><span class="nlstate${f.end?'':' live'}">${f.end?'Ended':'● Live'}</span><span class="mono">${Math.floor(el/60)} h ${String(el%60).padStart(2,'0')} min</span><span class="note">Dark until ${p.dark?nlT(p.dark[1]):'?'} · Moon ${p.moon_pct??'?'}% · Call at start ${esc(p.forecast.call||'none')}</span></div><p><b>${esc(p.site)}</b>, night of ${esc(p.night)}. Started ${nlT(f.start)}${f.end?`, ended ${nlT(f.end)}`:''}.<br><span class="note">${esc(r.scope)} + ${esc(r.camera)}, ${esc(r.filter)}, ${r.sub_s} s subs${r.mount?`, ${esc(r.mount)}`:''}. Forecast call at start: ${esc(p.forecast.call||'none')}${p.forecast.confidence?` (confidence ${p.forecast.confidence})`:''}.</span></p>
  <b>Targets</b><ul class="note">${p.targets.map((t,i)=>`<li>${esc(t.id)} ${esc(t.name)}: ${t.planned_subs??'?'} × ${t.sub_s} s planned, ${esc(t.filter)}. <label style="display:inline-flex;flex-direction:row;gap:6px;align-items:center">ASIAIR name<input data-an="${i}" value="${esc(t.asiair_name)}" style="width:9em"></label></li>`).join('')||'<li>None yet.</li>'}</ul>
  <div class="ctl"><button id="nladdt">Add the target I'm framing (${esc($('ftgt').value||'')})</button><button id="nlrig">Update rig to current selection</button></div>
  <div class="ctl" style="margin-top:8px"><label style="flex:1">Note<input id="nltext" placeholder="e.g. guiding lost at 11:40, wind" style="width:100%"></label></div>
@@ -636,10 +686,10 @@ async function nlExport(l){const name=nlFile(l),txt=JSON.stringify(l,null,1),msg
  try{const file=new File([txt],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg(`Shared ${name}. Choose "Save to Files" or AirDrop.`);return}}catch(e){if(e&&e.name==='AbortError'){msg('Cancelled.');return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg(`Saved ${name} to Downloads.`)}catch(e){msg('Saving files is blocked here.')}}
-$('gonl').addEventListener('click',()=>openP('nlog'));
-$('det').addEventListener('click',e=>{if(e.target.id==='detx'){sel=null;skyI=null;$('tlist').open=true;render();$('tlist').scrollIntoView({block:'start',behavior:'smooth'})}});
-if(NL)$('nlog').open=true;
+$('det').addEventListener('click',e=>{if(e.target.id==='detgo'&&sel){$('ftgt').value=sel;if(!NL||NL.field.end){if(NL&&NL.field.end){NLS.unshift(NL);NL=null}nlStart()}else if(!NL.plan.targets.some(t=>t.id===sel)){const x=nlTarget(sel);if(x){NL.plan.targets.push(x);NL.field.entries.push({t:nlNow(),kind:'note',text:'Added target '+sel});nlSave()}}nlRender(true);goView('night');return}
+ if(e.target.id==='detx'){sel=null;skyI=null;$('tlist').open=true;render();$('tlist').scrollIntoView({block:'start',behavior:'smooth'})}});
 syncSee();loadLim();render();fetchFC(false);
+if(!location.hash)history.replaceState(null,'',PROF?'#plan':'#setup');route();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('fcref').addEventListener('click',()=>fetchFC(true));
 }

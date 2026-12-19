@@ -90,7 +90,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
       <label>Site<select id="site"></select></label>
       <label>Night of<input type="date" id="date"></label>
       <button id="red" aria-pressed="false">Dark Mode - Red</button>
-      <button id="gosetup">My setup</button><button id="golim">Limits</button>
+      <button id="gonl">Night log</button><button id="gosetup">My setup</button><button id="golim">Limits</button>
     </div>
   </div>
   <div class="verdict">
@@ -112,6 +112,9 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 </div></header>
 
 <main class="wrap">
+<details class="panel" id="nlog"><summary><h2>Night log</h2><span class="note" id="nlsum"></span></summary>
+  <div id="nlbody"></div>
+</details>
 <details class="panel" id="setup"><summary><h2>My setup</h2><span class="note" id="setsum"></span></summary>
   <p class="note" id="pstat"></p>
   <div class="ctl">
@@ -253,7 +256,7 @@ const DARKS=P.darks||[];
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={};try{S=JSON.parse(localStorage.getItem('np')||'{}')}catch(e){}
+let LAST=null;let S={};try{S=JSON.parse(localStorage.getItem('np')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('np',JSON.stringify(S))}catch(e){}};
 S.lim=S.lim||{};
 
@@ -469,7 +472,7 @@ function render(){try{panelSum()}catch(e){}
   else if(mc>L.cno){worse('NO-GO');why.push(`You entered about ${mc}% cloud (your NO-GO limit is ${L.cno}%).`)}
   else if(mc>L.cgo){worse('MARGINAL');why.push(`You entered about ${mc}% cloud, between your limits.`)}
   else why.push(`You entered about ${mc}% cloud.`)}
- $('call').textContent=call;$('call').className='call '+call;
+ $('call').textContent=call;$('call').className='call '+call;LAST={rows,call,FS,N,st,why:why.slice()};try{nlRender(false)}catch(e){}
  $('why').innerHTML=why.map(w=>`<li>${esc(w)}</li>`).join('');
  {const ce=$('conf');ce.className='conf'+(FS?' '+FS.conf.toUpperCase():'');ce.textContent=FS?`Forecast confidence: ${FS.conf.toUpperCase()}`:(N.dark.length?'Forecast confidence: no live forecast':'');
   $('mcloud').closest('.ctl').style.display=FS?'none':''}
@@ -578,6 +581,58 @@ function panelSum(){const L=lim();$('limsum').textContent=`${site().name}: min a
 const openP=id=>{const d=$(id);d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})};
 $('gosetup').addEventListener('click',()=>openP('setup'));$('golim').addEventListener('click',()=>openP('limits'));
 if(!PROF)$('setup').open=true;
+
+// ---- Night log (dive-log style). Stored in this browser; "Save log file" exports JSON for intake.
+let NL=null,NLS=[];try{NL=JSON.parse(localStorage.getItem('np_nl_active')||'null');NLS=JSON.parse(localStorage.getItem('np_nl_logs')||'[]')}catch(e){}
+const nlSave=()=>{try{localStorage.setItem('np_nl_active',JSON.stringify(NL));localStorage.setItem('np_nl_logs',JSON.stringify(NLS))}catch(e){}};
+const nlNow=()=>new Date().toISOString();
+const nlT=iso=>new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const slug=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)||'site';
+const nlFile=l=>`${l.plan.night}_${slug(l.plan.site)}.nightlog.json`;
+function nlRig(){const sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value];return {scope:sc[0],focal_mm:sc[1],f_ratio:sc[2],camera:cm[0],filter:FILTS[+$('filt').value],mount:SMART.has(sc[0])?null:MOUNTS[+$('mount').value][0],guide:SMART.has(sc[0])?null:GUIDES[+$('guide').value][0],sub_s:+$('sub').value,seeing_arcsec:+$('seeing').value}}
+function nlTarget(id){const r=LAST&&LAST.rows.find(x=>x.t[0]===id),t=T.find(x=>x[0]===id);if(!t)return null;
+ return {id:t[0],name:t[1],asiair_name:t[0],window:r&&r.w0?[new Date(r.w0).toISOString(),new Date(r.w1).toISOString()]:null,planned_subs:r?r.subs:null,sub_s:+$('sub').value,filter:FILTS[+$('filt').value]}}
+function nlStart(){const F=LAST&&LAST.FS;
+ NL={format:'bluedot-nightlog',version:1,
+  plan:{night:$('date').value,site:site().name,bortle:site().bortle??null,rig:nlRig(),targets:[],
+   dark:LAST&&LAST.N.dark.length?[new Date(LAST.N.dark0).toISOString(),new Date(LAST.N.dark1).toISOString()]:null,
+   moon_pct:LAST?Math.round(LAST.N.illum*100):null,
+   forecast:{call:LAST?LAST.call:null,confidence:F?F.conf:null,cloud_pct:F?Math.round(F.cc):null,models:F?Object.fromEntries(F.per.map(p=>[p.nm,Math.round(p.cc)])):null,outlier:F&&F.out?F.out.p.nm:null,nws_pct:F&&F.nw!=null?Math.round(F.nw):null,gust_mph:F?Math.round(F.gu):null,low_f:F?Math.round(F.tp):null,downloaded:F?new Date(F.at).toISOString():null,reasons:LAST?LAST.why:[]}},
+  field:{start:nlNow(),end:null,entries:[]},
+  actual:null,results:null};
+ const ft=$('ftgt').value;if(ft){const x=nlTarget(ft);if(x)NL.plan.targets.push(x)}
+ nlSave();nlRender()}
+function nlRender(force){const b=$('nlbody');if(!b)return;if(!force&&b.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+ if(!NL){$('nlsum').textContent=NLS.length?`No night running. ${NLS.length} saved night${NLS.length>1?'s':''}.`:'No night running.';
+  b.innerHTML=`<p class="note">Start a night when you are set up. It records the site, rig, filter, sub length, the target you are framing and tonight's forecast call. During the night add hiccups, lessons and notes; at the end save the log file for processing.</p><div class="ctl"><button id="nlstart">Start night</button></div>`+nlPast();
+  $('nlstart').onclick=nlStart;nlPastWire();return}
+ const p=NL.plan,f=NL.field,r=p.rig;
+ $('nlsum').textContent=`${f.end?'Ended':'Running'}: ${p.site}, ${p.night}, ${p.targets.map(t=>t.id).join(', ')||'no target yet'}`;
+ b.innerHTML=`<p><b>${esc(p.site)}</b>, night of ${esc(p.night)}. Started ${nlT(f.start)}${f.end?`, ended ${nlT(f.end)}`:''}.<br><span class="note">${esc(r.scope)} + ${esc(r.camera)}, ${esc(r.filter)}, ${r.sub_s} s subs${r.mount?`, ${esc(r.mount)}`:''}. Forecast call at start: ${esc(p.forecast.call||'none')}${p.forecast.confidence?` (confidence ${p.forecast.confidence})`:''}.</span></p>
+ <b>Targets</b><ul class="note">${p.targets.map((t,i)=>`<li>${esc(t.id)} ${esc(t.name)}: ${t.planned_subs??'?'} × ${t.sub_s} s planned, ${esc(t.filter)}. <label style="display:inline-flex;flex-direction:row;gap:6px;align-items:center">ASIAIR name<input data-an="${i}" value="${esc(t.asiair_name)}" style="width:9em"></label></li>`).join('')||'<li>None yet.</li>'}</ul>
+ <div class="ctl"><button id="nladdt">Add the target I'm framing (${esc($('ftgt').value||'')})</button><button id="nlrig">Update rig to current selection</button></div>
+ <div class="ctl" style="margin-top:8px"><label style="flex:1">Note<input id="nltext" placeholder="e.g. guiding lost at 11:40, wind" style="width:100%"></label></div>
+ <div class="ctl"><button data-k="hiccup">+ Hiccup</button><button data-k="lesson">+ Lesson</button><button data-k="note">+ Note</button></div>
+ <ul class="note">${f.entries.map(e=>`<li>${nlT(e.t)} <b>${e.kind}</b>: ${esc(e.text)}</li>`).join('')}</ul>
+ <div class="ctl">${f.end?'':'<button id="nlend">End night</button>'}<button id="nlfile">Save log file</button><button id="nldone">${f.end?'Close and keep':'Close'}</button><button id="nldrop">Discard</button></div><p class="note" id="nlmsg"></p>`+nlPast();
+ b.querySelectorAll('[data-an]').forEach(el=>el.onchange=()=>{p.targets[+el.dataset.an].asiair_name=el.value.trim();nlSave()});
+ $('nladdt').onclick=()=>{const id=$('ftgt').value;if(id&&!p.targets.some(t=>t.id===id)){const x=nlTarget(id);if(x){p.targets.push(x);nlSave();nlRender()}}};
+ $('nlrig').onclick=()=>{p.rig=nlRig();f.entries.push({t:nlNow(),kind:'note',text:`Rig changed to ${p.rig.scope} + ${p.rig.camera}, ${p.rig.filter}`});nlSave();nlRender()};
+ b.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{const v=$('nltext').value.trim();if(!v){$('nltext').focus();return}f.entries.push({t:nlNow(),kind:el.dataset.k,text:v});nlSave();nlRender()});
+ if($('nlend'))$('nlend').onclick=()=>{f.end=nlNow();nlSave();nlRender()};
+ $('nlfile').onclick=()=>nlExport(NL);
+ $('nldone').onclick=()=>{if(!f.end)f.end=nlNow();NLS.unshift(NL);NL=null;nlSave();nlRender()};
+ let arm=0;$('nldrop').onclick=e=>{if(!arm){arm=1;e.target.textContent='Tap again to discard';return}NL=null;nlSave();nlRender()};
+ nlPastWire()}
+function nlPast(){return NLS.length?`<details style="margin-top:10px"><summary>Saved nights (${NLS.length})</summary><ul class="note">${NLS.map((l,i)=>`<li>${esc(l.plan.night)}, ${esc(l.plan.site)}: ${esc(l.plan.targets.map(t=>t.id).join(', ')||'no target')}, ${l.field.entries.length} notes <button data-px="${i}">Save file</button> <button data-pd="${i}">Delete</button></li>`).join('')}</ul></details>`:''}
+function nlPastWire(){document.querySelectorAll('[data-px]').forEach(el=>el.onclick=()=>nlExport(NLS[+el.dataset.px]));
+ document.querySelectorAll('[data-pd]').forEach(el=>{let arm=0;el.onclick=()=>{if(!arm){arm=1;el.textContent='Tap again to delete';return}NLS.splice(+el.dataset.pd,1);nlSave();nlRender()}})}
+async function nlExport(l){const name=nlFile(l),txt=JSON.stringify(l,null,1),msg=t=>{if($('nlmsg'))$('nlmsg').textContent=t};
+ try{const file=new File([txt],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg(`Shared ${name}. Choose "Save to Files" or AirDrop.`);return}}catch(e){if(e&&e.name==='AbortError'){msg('Cancelled.');return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg(`Saved ${name} to Downloads.`)}catch(e){msg('Saving files is blocked here.')}}
+$('gonl').addEventListener('click',()=>openP('nlog'));
+if(NL)$('nlog').open=true;
 syncSee();loadLim();render();fetchFC(false);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('fcref').addEventListener('click',()=>fetchFC(true));

@@ -62,6 +62,8 @@ tr.sel{background:var(--bg3)}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;background:var(--bg3);color:var(--mut)}
 .good{color:var(--go)}.warn{color:var(--mid)}.bad{color:var(--no)}
 .det{background:var(--bg2);border-radius:14px;padding:16px;margin-top:14px}
+.rigalert:empty{display:none}.rigalert{margin-top:10px;padding:10px 14px;border-radius:12px;border:2px solid;font-size:16px;line-height:1.35}.rigalert.bad{border-color:var(--no);color:var(--no);background:rgba(255,93,93,.08)}.rigalert.warn{border-color:var(--mid);color:var(--mid)}.rigalert a{color:inherit;font-weight:600;white-space:nowrap}.rigalert span{opacity:.8}
+.det.isbad{border:2px solid var(--no)}.det.iswarn{border:2px solid var(--mid)}
 .det svg.alt{width:100%;height:160px;display:block}
 .frame{width:100%;max-width:420px;display:block}
 .mini{width:64px;height:44px;display:block;margin-top:4px}
@@ -87,6 +89,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <div class="verdict">
     <div class="call" id="call">…</div>
     <div class="conf" id="conf"></div>
+    <div class="rigalert" id="rigalert"></div>
     <ul class="why" id="why"><li>Working out the sky…</li></ul>
   </div>
   <div class="facts" id="facts"></div>
@@ -379,22 +382,22 @@ function render(){
  {const see=+$('seeing').value,mt=MOUNTS[+$('mount').value],gd=GUIDES[+$('guide').value],wt=WEIGHT[sc[0]],out=[];
   const lo=see/3,hi=see/1.5;
   if(scale>=see/4&&scale<lo)out.push(['note',`Slightly oversampled for ${see}″ seeing (${scale.toFixed(2)}″/pixel vs ~${lo.toFixed(1)}″ to ${hi.toFixed(1)}″ ideal). That\u2019s fine; you just won\u2019t gain extra detail from the finer pixels.`]);
-  else if(scale<lo)out.push(['warn',`Oversampled for ${see}″ seeing: ${scale.toFixed(2)}″/pixel is much finer than the ~${lo.toFixed(1)}″ to ${hi.toFixed(1)}″ this seeing supports. Stars will look soft and you gain no detail. Options: bin 2×2 (${(scale*2).toFixed(2)}″/pixel), add a reducer, or save this rig for steadier nights.`]);
+  else if(scale<lo)out.push(['warn',`Oversampled for ${see}″ seeing: ${scale.toFixed(2)}″/pixel is much finer than the ~${lo.toFixed(1)}″ to ${hi.toFixed(1)}″ this seeing supports. Stars will look soft and you gain no detail. Options: bin 2×2 (${(scale*2).toFixed(2)}″/pixel), add a reducer, or save this rig for steadier nights.`,'Oversampled for tonight’s seeing']);
   else if(scale>hi)out.push(['note',`Undersampled for ${see}″ seeing: ${scale.toFixed(2)}″/pixel is coarser than ~${hi.toFixed(1)}″. Stars may look blocky up close, but this is normal and fine for wide fields.`]);
   else out.push(['good',`Good match to ${see}″ seeing: ${scale.toFixed(2)}″/pixel sits in the useful range of ~${lo.toFixed(1)}″ to ${hi.toFixed(1)}″.`]);
   const SS=SMART.has(sc[0]);
   if(SS)out.push(['note',`${sc[0]} is an all-in-one alt-azimuth smart telescope: no separate mount, guide scope or meridian flip to manage. Alt-az tracking rotates the field slowly, which is why it uses short subs (seconds, not minutes) and stacks them live.`]);
-  else if(wt){const pct=wt/mt[1]*100;out.push(pct>60?['bad',`Scope alone is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating. A common rule for imaging is to stay under about half, and camera, guide scope and dew gear add more. Expect poor tracking, especially in wind.`]:pct>45?['warn',`Scope alone is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating. Once you add the camera and accessories you are near the usual half-capacity guideline.`]:['good',`Payload OK: scope is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating.`])}
+  else if(wt){const pct=wt/mt[1]*100;out.push(pct>60?['bad',`Scope alone is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating. A common rule for imaging is to stay under about half, and camera, guide scope and dew gear add more. Expect poor tracking, especially in wind.`,'Mount overloaded']:pct>45?['warn',`Scope alone is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating. Once you add the camera and accessories you are near the usual half-capacity guideline.`,'Mount near its imaging limit']:['good',`Payload OK: scope is ${wt} lb, ${Math.round(pct)}% of the ${mt[0]}’s ${mt[1]} lb rating.`])}
   else out.push(['note',`No weight on file for the ${sc[0]}, so the payload check is skipped.`]);
   const gr=sc[1]/gd[1];
   if(SS){}
-  else if(gr>8)out.push(['warn',`Guide ratio ${gr.toFixed(1)}:1 (imaging ${sc[1]} mm vs guide ${gd[1]} mm). With a long focal length and a small guide scope, guiding errors show up as elongated stars. An off-axis guider or the longer guide scope is the safer choice.`]);
+  else if(gr>8)out.push(['warn',`Guide ratio ${gr.toFixed(1)}:1 (imaging ${sc[1]} mm vs guide ${gd[1]} mm). With a long focal length and a small guide scope, guiding errors show up as elongated stars. An off-axis guider or the longer guide scope is the safer choice.`,'Guide scope too short for this focal length']);
   else out.push(['good',`Guide ratio ${gr.toFixed(1)}:1 is fine for this focal length.`]);
-  {const t=T.find(x=>x[0]===$('ftgt').value)||T[0];if(FK(fi)==='nb'&&['G','R','C'].includes(t[5]))out.push(['bad',`${FILTS[fi]} passes only narrow emission lines such as hydrogen-alpha. ${t[0]} is a ${TYPE[t[5]].toLowerCase()} that shines mainly by starlight${t[5]==='R'?' reflected off dust':''}, so the filter would block most of its light. Use no filter or a UV/IR cut instead. (Advanced exception: some imagers add a separate Ha layer to galaxies like M33 or M101 to boost their red star-forming regions.)`]);
+  {const t=T.find(x=>x[0]===$('ftgt').value)||T[0];if(FK(fi)==='nb'&&['G','R','C'].includes(t[5]))out.push(['bad',`${FILTS[fi]} passes only narrow emission lines such as hydrogen-alpha. ${t[0]} is a ${TYPE[t[5]].toLowerCase()} that shines mainly by starlight${t[5]==='R'?' reflected off dust':''}, so the filter would block most of its light. Use no filter or a UV/IR cut instead. (Advanced exception: some imagers add a separate Ha layer to galaxies like M33 or M101 to boost their red star-forming regions.)`,'Wrong filter for this target']);
    else if(FK(fi)==='none'&&['E','S','P'].includes(t[5]))out.push(['tip',`${t[0]} is an emission ${t[5]==='P'?'nebula':'target'}: ${nbHint()} would boost it and cut light pollution.`]);}
-  if(FSZ(fi)==='1.25'&&Math.hypot(cm[1],cm[2])>17)out.push(['bad',`${FILTS[fi]} is a 1.25″ filter. On the ${cm[0]}\u2019s larger sensor it will likely vignette (dark corners). A 2″ filter, or a smaller sensor such as the 533, avoids that.`]);
+  if(FSZ(fi)==='1.25'&&Math.hypot(cm[1],cm[2])>17)out.push(['bad',`${FILTS[fi]} is a 1.25″ filter. On the ${cm[0]}\u2019s larger sensor it will likely vignette (dark corners). A 2″ filter, or a smaller sensor such as the 533, avoids that.`,'Filter will vignette']);
   if(FK(fi)==='none'&&(st.bortle||0)>=6&&cm[4]===0)out.push(['note',SS?`${st.name} is light polluted. For nebulae, switch on the smart scope\u2019s built-in dual-band filter.`:`${st.name} is light polluted. For nebulae, ${nbHint()} will do far more than broadband here.`]);
-  if(see>=5&&sc[1]>=1000)out.push(['bad',`Poor seeing on a ${sc[1]} mm focal length: detail will be lost. Consider a shorter scope or planetary-style short exposures tonight.`]);
+  if(see>=5&&sc[1]>=1000)out.push(['bad',`Poor seeing on a ${sc[1]} mm focal length: detail will be lost. Consider a shorter scope or planetary-style short exposures tonight.`,'Seeing too poor for this focal length']);
   {const t=T.find(x=>x[0]===$('ftgt').value)||T[0],cand=[];
    const fit=(f,sp)=>{const fr=t[4]/f;let v=fr>1.15?0:fr>0.9?0.6:fr>=0.3?1:fr>=0.15?0.7:0.3;v*=sp<see/4||sp>see*1.2?0.5:sp<lo||sp>hi?0.8:1;return v};
    const cur=fit(Math.min(fw,fhh),scale);
@@ -405,7 +408,12 @@ function render(){
    if(big&&big.fr<0.15)out.push(['tip',`${t[0]} is small for all your rigs. The biggest image comes from the ${SCOPES[big.i][0]} + ${CAMS[big.j][0]} (fills ${Math.round(big.fr*100)}% of the frame); plan to crop.`]);
    else if(best.length&&best[0].v>cur)out.push(['tip',`Better for ${t[0]} tonight: `+best.map(c=>`${SCOPES[c.i][0]} + ${CAMS[c.j][0]} (fills ${Math.round(c.fr*100)}% of the frame, ${c.sp.toFixed(2)}″/pixel)`).join(', or ')+'. Ranked on framing and seeing match, among rigs your mount can carry.']);
    else out.push(['good',`For ${t[0]}, your current rig is already among the best combinations you own for tonight’s seeing.`]);}
-  $('rigchk').innerHTML='<b>Rig check</b><ul class="note" style="margin:6px 0 0">'+out.map(([c,t])=>`<li class="${c==='note'||c==='tip'?'':c}">${c==='good'?'Yes: ':c==='warn'?'Caution: ':c==='bad'?'No: ':c==='tip'?'Try: ':''}${esc(t)}</li>`).join('')+'</ul><p class="note" style="margin:6px 0 0">Seeing is how much the atmosphere blurs stars, in arcseconds. Pick tonight’s value from Meteoblue or Astrospheric. The sampling and payload numbers are common rules of thumb, not hard limits.</p>';}
+  {const bad=out.filter(o=>o[0]==='bad'),warn=out.filter(o=>o[0]==='warn'),ra=$('rigalert');
+   if(bad.length){ra.className='rigalert bad';ra.innerHTML=`<b>Rig problem:</b> ${esc(bad.map(o=>o[2]).join('; '))}${warn.length?` <span>(+${warn.length} caution${warn.length>1?'s':''})</span>`:''} <a href="#rigchk">See why ›</a>`}
+   else if(warn.length>=2){ra.className='rigalert warn';ra.innerHTML=`<b>Rig cautions:</b> ${esc(warn.map(o=>o[2]).join('; '))} <a href="#rigchk">See why ›</a>`}
+   else{ra.className='rigalert';ra.innerHTML=''}
+   $('rigchk').classList.toggle('isbad',!!bad.length);$('rigchk').classList.toggle('iswarn',!bad.length&&warn.length>0)}
+  $('rigchk').innerHTML='<b>Rig check'+(out.some(o=>o[0]==='bad')?' — problem found':out.some(o=>o[0]==='warn')?' — caution':' — OK')+'</b><ul class="note" style="margin:6px 0 0">'+out.map(([c,t])=>`<li class="${c==='note'||c==='tip'?'':c}">${c==='good'?'Yes: ':c==='warn'?'Caution: ':c==='bad'?'No: ':c==='tip'?'Try: ':''}${esc(t)}</li>`).join('')+'</ul><p class="note" style="margin:6px 0 0">Seeing is how much the atmosphere blurs stars, in arcseconds. Pick tonight’s value from Meteoblue or Astrospheric. The sampling and payload numbers are common rules of thumb, not hard limits.</p>';}
  const isTonight=$('date').value===today();
  $('ttl').textContent=isTonight?'Tonight’s plan':'Plan for '+new Date($('date').value+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 

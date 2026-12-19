@@ -326,7 +326,7 @@ async function fetchFC(force){
    nws={grid,v:sky.map(o=>{const [ts,du]=String(o.validTime).split('/'),mm=/P(?:(\d+)D)?T?(?:(\d+)H)?/.exec(du||'')||[],hrs=(+(mm[1]||0))*24+(+(mm[2]||1));const t0=Date.parse(ts);return [t0,t0+hrs*3600000,Number(o.value)]})}}catch(e){nws=null}
   FC[k]={at:Date.now(),t,m,nws,grid:nws?.grid};try{localStorage.setItem('np_fc',JSON.stringify(FC))}catch(e){}
   fcMsg='';
- }catch(e){fcMsg=/claude/.test(location.hostname)?'Live forecast can’t load inside Claude (pages there can’t reach weather services). Use the links and pick the cloud level below.':'Couldn’t reach the forecast service. Check your connection and tap Refresh.'}
+ }catch(e){fcMsg=/claude/.test(location.hostname)?'Live forecast can’t load inside Claude (pages there can’t reach weather services). Use the links and pick the cloud level below.':(FC[site().id]?'No connection right now. Using the last forecast: '+fcStatus(FC[site().id]):'Couldn’t reach the forecast service. Check your connection and tap Refresh.')}
  render()}
 function fcStats(N){
  const f=FC[site().id];if(!f||!N.dark.length)return null;
@@ -579,6 +579,7 @@ const openP=id=>{const d=$(id);d.open=true;d.scrollIntoView({behavior:'smooth',b
 $('gosetup').addEventListener('click',()=>openP('setup'));$('golim').addEventListener('click',()=>openP('limits'));
 if(!PROF)$('setup').open=true;
 syncSee();loadLim();render();fetchFC(false);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('fcref').addEventListener('click',()=>fetchFC(true));
 }
 

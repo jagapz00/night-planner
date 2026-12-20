@@ -141,14 +141,22 @@ textarea{width:100%;font:16px 'IBM Plex Sans',sans-serif;color:var(--ink);backgr
 .leg{grid-template-columns:96px minmax(0,1fr)}.verdict{grid-template-columns:minmax(180px,auto) minmax(0,1fr);gap:24px;padding:20px 22px}.conf{margin-top:10px}
 header{border-bottom:0}
 :root.red button.on,:root.red button.primary{background:#2a0603;color:var(--ink);border-color:var(--acc)}:root.red .call.NO-GO{color:#b0301f}
-@media(max-width:600px){.verdict{grid-template-columns:1fr;gap:12px;padding:16px}.leg{grid-template-columns:72px minmax(0,1fr)}.tabs a{padding:12px 9px;letter-spacing:.08em;font-size:12px}.tabs .tabred{font-size:10px;padding:6px 8px;white-space:nowrap}.brand small{display:none}}
+@media(max-width:600px){.lv{display:none}.tabs a{padding:12px 7px!important}.verdict{grid-template-columns:1fr;gap:12px;padding:16px}.leg{grid-template-columns:72px minmax(0,1fr)}.tabs a{padding:12px 9px;letter-spacing:.08em;font-size:12px}.tabs .tabred{font-size:10px;padding:6px 8px;white-space:nowrap}.brand small{display:none}}
+.pkg{margin-top:12px}.pkg .lbl{display:block;margin-bottom:6px}
+.pki{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:52px;padding:8px 12px;margin:0 0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg2);color:var(--ink);font:15px 'IBM Plex Sans',sans-serif;text-transform:none;letter-spacing:0;cursor:pointer}
+.pki small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.pkb{flex:0 0 28px;height:28px;border:1px solid var(--mut);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font:16px 'JetBrains Mono',monospace}
+.pki.ok{border-color:var(--go)}.pki.ok .pkb{border-color:var(--go);color:var(--go)}.pki.na{opacity:.45}.pki.na>span:last-child{text-decoration:line-through}
+button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;font-size:13px;text-transform:none;letter-spacing:0;cursor:pointer}
+.pkline{margin-top:10px}.pkline a{color:var(--acc);text-decoration:none}
+#pack .rig label{min-width:0}
+:root.red .pki.ok,:root.red .pki.ok .pkb{border-color:var(--acc);color:var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header><div class="wrap">
   <div class="brand"><img src="logo.svg?v=2" alt=""><div><b>Blue Dot Dark Sky Planner</b><small>A field guide for deep-sky nights</small></div></div>
-  <nav class="tabs" role="tablist"><a href="#plan" data-tab="plan">Plan</a><a href="#night" data-tab="night">Night<span id="livedot"></span></a><a href="#setup" data-tab="setup">Setup</a><button id="red" aria-pressed="false" class="tabred">Dark Mode - Red</button></nav>
+  <nav class="tabs" role="tablist"><a href="#plan" data-tab="plan">Plan</a><a href="#pack" data-tab="pack">Pack</a><a href="#night" data-tab="night">Night<span id="livedot"></span></a><a href="#setup" data-tab="setup">Setup</a><button id="red" aria-pressed="false" class="tabred">Dark Mode - Red</button></nav>
   <div data-view="plan">
   <div class="top">
     <h1 id="ttl">Tonight's plan</h1>
@@ -161,7 +169,7 @@ header{border-bottom:0}
     <div><div class="call" id="call">…</div>
     <div class="conf" id="conf"></div></div>
     <div><div class="rigalert" id="rigalert" style="margin:0 0 10px"></div>
-    <ul class="why" id="why"><li>Working out the sky…</li></ul></div>
+    <ul class="why" id="why"><li>Working out the sky…</li></ul><p class="note pkline" id="pkline"></p></div>
   </div>
   <div class="facts" id="facts"></div>
   <div class="tl">
@@ -177,6 +185,9 @@ header{border-bottom:0}
 </div></header>
 
 <main class="wrap">
+<section class="panel" id="pack" data-view="pack"><h2>Pack for tonight</h2><span class="note" id="pksum"></span>
+  <div id="pkbody"></div>
+</section>
 <section class="panel" id="nlog" data-view="night"><h2>Night log</h2><span class="note" id="nlsum"></span>
   <div id="nlbody"></div>
 </section>
@@ -397,10 +408,10 @@ async function fetchFC(force){
  if(!force&&c&&Date.now()-c.at<30*60000){render();return}
  fcMsg='Updating forecast…';render();
  try{
-  const u=`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,dew_point_2m,wind_gusts_10m,precipitation_probability&models=${MODELS.map(m=>m[0]).join(',')}&timezone=GMT&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=4`;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,temperature_2m,dew_point_2m,wind_gusts_10m,wind_speed_10m,precipitation_probability&models=${MODELS.map(m=>m[0]).join(',')}&timezone=GMT&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=4`;
   const r=await fetch(u);if(!r.ok)throw new Error('om');const d=await r.json(),h=d.hourly||{};
   const t=(h.time||[]).map(x=>Date.parse(x+'Z')),m={};
-  for(const [id] of MODELS){const g=v=>(h[v+'_'+id]||[]).map(Number);m[id]={cc:g('cloud_cover'),lo:g('cloud_cover_low'),mi:g('cloud_cover_mid'),hi:g('cloud_cover_high'),tp:g('temperature_2m'),dp:g('dew_point_2m'),gu:g('wind_gusts_10m'),pp:(h['precipitation_probability_'+id]||[]).map(x=>x==null?null:Number(x))}}
+  for(const [id] of MODELS){const g=v=>(h[v+'_'+id]||[]).map(Number);m[id]={cc:g('cloud_cover'),lo:g('cloud_cover_low'),mi:g('cloud_cover_mid'),hi:g('cloud_cover_high'),tp:g('temperature_2m'),dp:g('dew_point_2m'),gu:g('wind_gusts_10m'),ws:g('wind_speed_10m'),pp:(h['precipitation_probability_'+id]||[]).map(x=>x==null?null:Number(x))}}
   let nws=null;
   try{c?.grid||0;let grid=c?.grid;if(!grid){const pr=await fetch(`https://api.weather.gov/points/${st.lat.toFixed(4)},${st.lon.toFixed(4)}`);grid=(await pr.json()).properties.forecastGridData}
    const gr=await fetch(grid);const sky=(await gr.json()).properties.skyCover.values;
@@ -409,12 +420,14 @@ async function fetchFC(force){
   fcMsg='';
  }catch(e){fcMsg=/claude/.test(location.hostname)?'Live forecast can’t load inside Claude (pages there can’t reach weather services). Use the links and pick the cloud level below.':(FC[site().id]?'No connection right now. Using the last forecast: '+fcStatus(FC[site().id]):'Couldn’t reach the forecast service. Check your connection and tap Refresh.')}
  render()}
+// NWS wind chill (valid at or below 50°F with wind above 3 mph); otherwise the air temperature
+const WCH=(t,v)=>t<=50&&v>3?35.74+0.6215*t-35.75*v**0.16+0.4275*t*v**0.16:t;
 function fcStats(N){
  const f=FC[site().id];if(!f||!N.dark.length)return null;
  const w0=Math.max(N.dark0,Date.now()-3600000);if(w0>=N.dark1)return null;
  const idx=f.t.map((t,i)=>t+3600000>w0&&t<=N.dark1?i:-1).filter(i=>i>=0);if(!idx.length)return null;
  const per=MODELS.map(([id,nm])=>{const m=f.m[id];if(!m||!m.cc.length)return null;const pick=a=>idx.map(i=>a[i]);
-  return {id,nm,cc:avg(pick(m.cc)),lo:avg(pick(m.lo)),mi:avg(pick(m.mi)),hi:avg(pick(m.hi)),gu:Math.max(...pick(m.gu).filter(x=>!isNaN(x))),pp:Math.max(-1,...pick(m.pp).filter(x=>x!=null)),tp:Math.min(...pick(m.tp).filter(x=>!isNaN(x))),sp:Math.min(...idx.map(i=>m.tp[i]-m.dp[i]).filter(x=>!isNaN(x)))}}).filter(x=>x&&x.cc!=null);
+  return {id,nm,cc:avg(pick(m.cc)),lo:avg(pick(m.lo)),mi:avg(pick(m.mi)),hi:avg(pick(m.hi)),gu:Math.max(...pick(m.gu).filter(x=>!isNaN(x))),pp:Math.max(-1,...pick(m.pp).filter(x=>x!=null)),tp:Math.min(...pick(m.tp).filter(x=>!isNaN(x))),sp:Math.min(...idx.map(i=>m.tp[i]-m.dp[i]).filter(x=>!isNaN(x))),wc:Math.min(...idx.map(i=>WCH(m.tp[i],(m.ws||[])[i])).filter(x=>!isNaN(x)))}}).filter(x=>x&&x.cc!=null);
  if(!per.length)return null;
  let nw=null;if(f.nws){const v=f.nws.v.filter(([a,b])=>b>w0&&a<N.dark1).map(x=>x[2]);nw=avg(v)}
  const last=f.t[idx[idx.length-1]]+3600000,cover=Math.min(1,(last-w0)/(N.dark1-w0));
@@ -425,7 +438,7 @@ function fcStats(N){
  let out=null;if(per.length>=3){for(const p of per){const o=per.filter(q=>q!==p),om=wavg(o),os=Math.max(...o.map(q=>q.cc))-Math.min(...o.map(q=>q.cc));if(Math.abs(p.cc-om)>=35&&os<25&&(!out||Math.abs(p.cc-om)>out.d))out={p,d:Math.abs(p.cc-om),om,n:o.length}}}
  const core=out?per.filter(p=>p!==out.p):per,cs=Math.max(...core.map(p=>p.cc))-Math.min(...core.map(p=>p.cc));
  const conf=(cs>=40||lead>60)?'low':(cs<25&&lead<=30)?'high':'medium';
- return {per,nw,lead,out,conf,cs,cc:out?out.om:wavg(per),spread:Math.max(...per.map(p=>p.cc))-Math.min(...per.map(p=>p.cc)),gu:med(per.map(p=>p.gu)),pp:Math.max(...per.map(p=>p.pp)),tp:med(per.map(p=>p.tp)),sp:med(per.map(p=>p.sp)),lo:med(per.map(p=>p.lo)),mi:med(per.map(p=>p.mi)),hi:med(per.map(p=>p.hi)),cover,at:f.at}}
+ return {per,nw,lead,out,conf,cs,cc:out?out.om:wavg(per),spread:Math.max(...per.map(p=>p.cc))-Math.min(...per.map(p=>p.cc)),gu:med(per.map(p=>p.gu)),pp:Math.max(...per.map(p=>p.pp)),tp:med(per.map(p=>p.tp)),sp:med(per.map(p=>p.sp)),wc:med(per.map(p=>p.wc)),lo:med(per.map(p=>p.lo)),mi:med(per.map(p=>p.mi)),hi:med(per.map(p=>p.hi)),cover,at:f.at}}
 
 // ---- framing diagram: camera frame (rectangle) vs object (ellipse) vs Moon (dashed, 31')
 function frameSVG(t,fw,fhh,mini){
@@ -550,7 +563,7 @@ function render(){try{panelSum()}catch(e){}
   else if(mc>L.cno){worse('NO-GO');why.push(`You entered about ${mc}% cloud (your NO-GO limit is ${L.cno}%).`)}
   else if(mc>L.cgo){worse('MARGINAL');why.push(`You entered about ${mc}% cloud, between your limits.`)}
   else why.push(`You entered about ${mc}% cloud.`)}
- $('call').textContent=call;$('call').className='call '+call;LAST={rows,call,FS,N,st,why:why.slice()};try{nlRender(false)}catch(e){}
+ $('call').textContent=call;$('call').className='call '+call;LAST={rows,call,FS,N,st,why:why.slice()};try{nlRender(false)}catch(e){}try{pkRender()}catch(e){console.error(e)}
  $('why').innerHTML=why.map(w=>`<li>${esc(w)}</li>`).join('');
  {const ce=$('conf');ce.className='conf'+(FS?' '+FS.conf.toUpperCase():'');ce.textContent=FS?`Forecast confidence: ${FS.conf.toUpperCase()}`:(N.dark.length?'Forecast confidence: no live forecast':'');
   $('mcloud').closest('.ctl').style.display=FS?'none':''}
@@ -616,10 +629,11 @@ function render(){try{panelSum()}catch(e){}
 }
 
 // ---- My setup: profile load/save, sites, gear
-{const cur=()=>PROF?JSON.parse(JSON.stringify(PROF)):{version:1,sites:[],history:{},darks:[]};
+{const cur0=()=>PROF?JSON.parse(JSON.stringify(PROF)):{version:1,sites:[],history:{},darks:[]};
+ const cur=()=>{const o=cur0();try{const k=JSON.parse(localStorage.getItem('np_pack')||'null');if(k){delete k.chk;o.pack=k}}catch(e){}return o};
  const store=(o,msg)=>{try{localStorage.setItem('np_profile',JSON.stringify(o));$('pmsg').textContent=msg+' Reloading\u2026';setTimeout(()=>location.reload(),600)}catch(e){$('pmsg').textContent='Could not save in this browser.'}};
  const valid=o=>o&&typeof o==='object'&&(!o.sites||Array.isArray(o.sites));
- const load=txt=>{try{const o=JSON.parse(txt);if(!valid(o))throw 0;store(o,'Profile loaded.')}catch(e){$('pmsg').textContent='That doesn\u2019t look like a planner profile file.'}};
+ const load=txt=>{try{const o=JSON.parse(txt);if(!valid(o))throw 0;if(o.pack&&typeof o.pack==='object'){try{const k=JSON.parse(localStorage.getItem('np_pack')||'null')||{};localStorage.setItem('np_pack',JSON.stringify(Object.assign(k,o.pack)))}catch(e){}}store(o,'Profile loaded.')}catch(e){$('pmsg').textContent='That doesn\u2019t look like a planner profile file.'}};
  $('pstat').textContent=PROF?`Profile: ${PROF.name||'yours'}. ${(PROF.sites||[]).length} site(s), ${SCOPES.length} scope(s), ${CAMS.length-SMARTCAMS.size} camera(s). Stored only in this browser.`:'No profile yet: showing the full gear library and an example site. Add your sites and gear below, or load your profile file.';
  $('pfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(load)};
  $('ppaste').onclick=()=>{$('pbox').hidden=!$('pbox').hidden};
@@ -660,7 +674,7 @@ $('red').addEventListener('click',()=>{S.red=!S.red;document.documentElement.cla
 $('mcloud').addEventListener('change',()=>{S.mc=S.mc||{};const v=$('mcloud').value;if(v==='')delete S.mc[mkey()];else S.mc[mkey()]=+v;save();render()});
 function panelSum(){const L=lim();$('limsum').textContent=`${site().name}: min altitude ${L.minalt}°, GO ≤${L.cgo}% cloud, NO-GO >${L.cno}%, gusts ${L.gust} mph, rain ${L.rain}%, cold ${L.cold}°F`;
  $('setsum').textContent=PROF?`${PROF.name||'Your'} profile loaded: ${(PROF.sites||[]).length} sites, ${SCOPES.length} scopes, ${CAMS.length-SMARTCAMS.size} cameras`:'No profile loaded yet: showing the demo site and the generic gear library'}
-const VIEWS=['plan','night','setup'];function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan';document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('cur',a.dataset.tab===v));window.scrollTo(0,0)}
+const VIEWS=['plan','pack','night','setup'];function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan';document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('cur',a.dataset.tab===v));window.scrollTo(0,0)}
 const goView=v=>{if(location.hash==='#'+v)route();else location.hash=v};window.addEventListener('hashchange',()=>{route();try{render()}catch(e){}});
 
 // ---- Night log v2 (dive-log style). The camera records frames; this records the plan, context and story.
@@ -699,12 +713,13 @@ function nlStart(){const F=LAST&&LAST.FS;
   field:{start:nlNow(),end:null,conditions:{},companions:'',entries:[],photos:[]},
   wrapup:{rating:null,highlight:'',lessons:'',calibration_done:{}},
   actual:null,results:null};
+ NL.plan.packing=pkStatus();
  const ft=$('ftgt').value;if(ft){const x=nlTarget(ft);if(x)NL.plan.targets.push(x)}
  nlSave();nlRender(true)}
 const chip=(attr,val,label,on)=>`<button class="chip${on?' on':''}" ${attr}="${esc(val)}">${esc(label)}</button>`;
 const step=(attr,val)=>`<span class="stepper"><button ${attr}="-">−</button><b class="mono">${val??'–'}</b><button ${attr}="+">+</button></span>`;
 function nlRender(force){try{nlRender0(force)}catch(e){const b=$('nlbody');if(b){b.innerHTML=`<p class="bad">The night log hit an error (${esc(e.message)}). Your data is still saved on this device.</p><div class="chips"><button id="nlrescue">Save the current log file</button><button id="nlreset">Start fresh (keeps saved nights)</button></div>`;$('nlrescue').onclick=()=>NL&&nlExport(NL);let arm=0;$('nlreset').onclick=ev=>{if(!arm){arm=1;ev.target.textContent='Tap again to confirm';return}if(NL){NLS.unshift(NL)}NL=null;nlSave();nlRender(true)}}}}
-function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.textContent=NL&&!NL.field.end?' ● LIVE':''}
+function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.innerHTML=NL&&!NL.field.end?' ●<span class="lv"> LIVE</span>':''}
  if(!force&&b.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  if(!NL){$('nlsum').textContent=NLS.length?`No night running. ${NLS.length} saved night${NLS.length>1?'s':''}.`:'No night running.';
   b.innerHTML=`<p class="note">The camera records the frames. This records what it can't: the plan, the site and filter, the conditions you felt, what happened, and the story of the night.</p><div class="ctl"><button id="nlstart" class="primary big">▶ Start night</button><a href="#plan" class="note" style="align-self:center">or pick a target in Plan and tap Start night there</a></div>`+nlPast();
@@ -769,6 +784,119 @@ async function nlExport(l){const name=nlFile(l),msg=t=>{if($('nlmsg'))$('nlmsg')
 $('det').addEventListener('click',e=>{if(e.target.id==='detgo'&&sel){$('ftgt').value=sel;if(!NL||NL.field.end){if(NL&&NL.field.end){NLS.unshift(NL);NL=null}nlStart()}else if(!NL.plan.targets.some(t=>t.id===sel)){const x=nlTarget(sel);if(x){NL.plan.targets.push(x);NL.field.entries.push({t:nlNow(),kind:'note',text:'Added target '+sel});nlSave()}}nlRender(true);goView('night');return}
  if(e.target.id==='detx'){sel=null;skyI=null;$('tlist').open=true;render();$('tlist').scrollIntoView({block:'start',behavior:'smooth'})}});
 {let qt;$('q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(render,150)})}
+// ---- Pack: "do I have what this night needs?" Built from the plan (rig, site, forecast), not a fixed list.
+// Power numbers are editable estimates; sources are cited in the UI next to each default.
+let PK={bat:[],draw:{},custom:[],pins:[],away:{},chk:{},other:[]};
+try{PK=Object.assign(PK,JSON.parse(localStorage.getItem('np_pack')||'null')||(PROF&&PROF.pack)||{})}catch(e){}
+const pkSave=()=>{try{localStorage.setItem('np_pack',JSON.stringify(PK))}catch(e){}};
+const pkKey=()=>$('date').value+'|'+site().id;
+// device draw defaults in watts, with where the number comes from
+const PKD={cam:[36,'cooled camera at its upper bound: ZWO recommends a 12 V 3 A supply for cooled cameras (36 W); real draw is usually lower'],
+ mount:[12,'mount tracking, estimate: one owner measured about 1 A at 12 V tracking on a ZWO AM3; slews draw more'],
+ ctrl:[6,'ASIAIR or mini PC, estimate; check your unit'],
+ guide:[2,'guide camera over USB, estimate'],
+ dew:[7,'per dew heater strap, estimate; straps vary widely, check the label'],
+ tab:[15,'tablet charging, estimate (only if you charge it from the battery)']};
+const pkW=k=>PK.draw[k]??PKD[k][0];
+function pkCtx(){const F=LAST&&LAST.FS,N=LAST&&LAST.N,sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value],mt=MOUNTS[+$('mount').value],gd=GUIDES[+$('guide').value],fi=+$('filt').value,smart=SMART.has(sc[0]);
+ const lo=F&&isFinite(F.tp)?F.tp:null,wc=F&&isFinite(F.wc)?F.wc:lo,sp=F&&isFinite(F.sp)?F.sp:null,gu=F&&isFinite(F.gu)?F.gu:null;
+ const h=N&&N.dark0&&N.dark1?(N.dark1-(N.dark0-3600000))/3600000:null;// from an hour before full dark (setup) to the end of darkness
+ return {F,N,sc,cm,mt,gd,fi,smart,lo,wc,sp,gu,h,away:!!PK.away[site().id]}}
+function pkItems(c){const I=[],add=(g,k,t,why)=>I.push({g,k,t,why});
+ const cooled=/pro|air|cool|qhy/i.test(c.cm[0]),air=/air/i.test(c.cm[0]),oag=c.gd&&c.gd[1]===0;
+ if(c.smart){add('Rig','sc:'+c.sc[0],c.sc[0]+', charged','the scope you planned');add('Rig','tri','Tripod (and level)','');add('Rig','app','Phone or tablet with its app, charged','');add('Rig','pb','Power bank and USB-C cable','for a long night on its own battery')}
+ else{const cw=!/no counterweight/i.test(c.mt[0]);
+  add('Mount','mt:'+c.mt[0],c.mt[0]+' head','the mount you planned');add('Mount','tri','Tripod or pier, and a level','');
+  if(cw)add('Mount','cw','Counterweight(s) and bar','easy to forget, and the night ends without it');
+  add('Mount','mpow','Mount power cable','');
+  if(!/zwo am|seestar/i.test(c.mt[0]))add('Mount','hc','Hand controller and its cable, if you use one with this mount','');
+  add('Optics','sc:'+c.sc[0],c.sc[0]+' with dovetail or rings','the scope you planned');
+  if(/reducer|flattener|corrector|\+ ?cc\b|\d\.\d+x/i.test(c.sc[0]))add('Optics','red','Reducer or corrector, with its spacers','backspacing matters: bring the exact spacers');
+  add('Optics','dew','Dew shield, heater strap(s) and controller',c.sp!=null&&c.sp<=4?'dew is likely tonight':'');
+  add('Optics','foc','Focus aid (Bahtinov mask) or focuser motor and cable','');
+  if(oag)add('Optics','oag','Off-axis guider, guide camera and spacers','');else add('Optics','gs:'+c.gd[0],c.gd[0]+' and guide camera','guiding');
+  add('Imaging','cm:'+c.cm[0],c.cm[0],'the camera you planned');
+  if(FK(c.fi)!=='none')add('Imaging','fi:'+FILTS[c.fi],FILTS[c.fi]+(FSZ(c.fi)!=='built-in'?` (${FSZ(c.fi)}″), in the drawer or on the camera`:''),'the filter you planned');
+  if(!air)add('Imaging','ctl','ASIAIR or capture computer, and its power cable','');
+  add('Imaging','usb','USB and 12 V cables, plus a spare of each','');
+  add('Imaging','tab','Tablet or phone for control, charged, with cable','');
+  add('Imaging','flat','Flat panel, if you will shoot flats on site','');
+  add('Imaging','cap','Lens cap, if you will shoot darks on site','')}
+ add('Power','bat',PK.bat.length?'Batteries charged: '+PK.bat.map(b=>`${b.qty>1?b.qty+' × ':''}${b.name}`).join(', '):'Batteries or power source, charged','');
+ add('Power','ext','Power cords, DC splitter, extension','');
+ add('Field','light','Red headlamp or flashlight','keeps your night vision');
+ if(c.lo!=null&&c.lo<=40)add('Field','wear',`Dress for ${Math.round(c.wc??c.lo)}°F: layers, hat, insulated boots, mittens over thin touchscreen gloves, hand warmers`,'from the forecast low and wind');
+ if(c.gu!=null&&c.gu>=Math.max(10,lim().gust-5))add('Field','wind','Weight or sandbag for the tripod',`gusts to ${Math.round(c.gu)} mph`);
+ if(c.away){add('Away site','tools','Tools: Allen keys, screwdriver, tape, zip ties','');add('Away site','chair','Chair and small table','');add('Away site','food','Water, food, thermos','');add('Away site','aid','First-aid kit; tell someone where you are and when you will be back','');add('Away site','perm','Site access or permission details','')}
+ for(const x of PK.pins)add('From your logs','pin:'+x,x,'a lesson you pinned');
+ for(const x of PK.custom)add('Your items','cu:'+x,x,'');
+ return I}
+function pkPower(c){if(c.smart)return {smart:true};
+ const air=/air/i.test(c.cm[0]),oag=c.gd&&c.gd[1]===0,dev=[['cam','Camera',1],['mount','Mount',1]];
+ if(!air)dev.push(['ctrl','ASIAIR / computer',1]);dev.push(['guide','Guide camera',1],['dew','Dew heater straps',oag?1:2],['tab','Tablet charging',PK.tabon?1:0]);
+ const hrs=c.h,rows=dev.map(([k,l,n])=>({k,l,n,w:pkW(k)*n})),oth=PK.other.filter(o=>o.on);
+ const w=rows.reduce((a,r)=>a+r.w,0)+oth.reduce((a,o)=>a+(+o.w||0),0);
+ const need=hrs?w*hrs:null,nom=PK.bat.reduce((a,b)=>a+(+b.wh||0)*(+b.qty||1),0);
+ const cold=c.lo!=null&&c.lo<=32?0.7:1,use=nom*0.85*cold;
+ const below=PK.bat.filter(b=>b.min!=null&&b.min!==''&&c.lo!=null&&c.lo<+b.min);
+ const st=!nom||need==null?'?':use>=need*1.25?'OK':use>=need?'TIGHT':'SHORT';
+ return {rows,oth,w,hrs,need,nom,cold,use,st,below}}
+function pkAlerts(c){const A=[];if(c.lo==null)return A;const lo=Math.round(c.lo),wc=Math.round(c.wc??c.lo);
+ if(c.lo<=0)A.push(['bad',`Are you sure? Forecast low ${lo}°F${wc<lo-2?`, feeling like ${wc}°F with the wind`:''}. At this cold, mount grease can stiffen and slow or stall the motors, batteries lose much of their capacity and can drop below their rated range, cables and plastic get brittle (don’t bend them hard), frost forms on optics, and exposed skin is at risk of frostbite. When you pack up, keep cold gear in a closed case indoors so condensation forms on the case, not the optics.`]);
+ else if(c.lo<=32)A.push(['warn',`Cold night: low ${lo}°F${wc<lo-2?`, feels like ${wc}°F with the wind`:''}. Bundle up. Battery capacity drops in the cold; the power check below already counts that.`]);
+ if(c.sp!=null&&c.sp<=4)A.push(['warn',`Very humid: the air will be within ${Math.max(0,Math.round(c.sp))}°F of its dew point. Expect ${c.lo<=32?'frost':'dew'} on optics: heaters on from the start, dew shield on, extra power.`]);
+ return A}
+function pkRender(){const b=$('pkbody');if(!b)return;if(b.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ const c=pkCtx(),I=pkItems(c),P=pkPower(c),A=pkAlerts(c),ck=PK.chk[pkKey()]||{};
+ const need=I.filter(x=>ck[x.k]!=='na'),done=need.filter(x=>ck[x.k]==='ok').length;
+ const powTxt=P.smart?'smart scope: own battery':P.st==='?'?'add a battery':P.st;
+ $('pksum').textContent=`${site().name}, ${$('date').value}: ready ${done} / ${need.length} · power ${powTxt}`;
+ const line=$('pkline');if(line){line.innerHTML=`<a href="#pack">Pack: ready ${done} / ${need.length} · power ${esc(powTxt)}${A.some(a=>a[0]==='bad')?' · <b class="bad">extreme cold alert</b>':A.length?' · '+A.length+' alert'+(A.length>1?'s':''):''} →</a>`}
+ const grp=[...new Set(I.map(x=>x.g))];
+ const lessons=[];for(const l of [NL,...NLS].filter(Boolean)){for(const e of (l.field&&l.field.entries)||[])if(e.kind==='lesson')lessons.push(e.text);if(l.wrapup&&l.wrapup.lessons)lessons.push(...l.wrapup.lessons.split(/\n+/).map(x=>x.trim()).filter(Boolean))}
+ const unp=[...new Set(lessons)].filter(x=>!PK.pins.includes(x)).slice(0,8);
+ const sign={OK:'go',TIGHT:'mid',SHORT:'no','?':'mut'}[P.st]||'mut';
+ b.innerHTML=`${A.map(a=>`<div class="rigalert ${a[0]}" style="margin-top:12px">${esc(a[1])}</div>`).join('')}
+ ${c.F?'':'<p class="note">No forecast loaded for this site and night yet, so cold, dew and wind items are not included.</p>'}
+ <div class="nlcard"><h3>What this night needs <span class="mono" style="float:right;color:var(--ink)">${done} / ${need.length}</span></h3><p class="note">Built from your plan: ${esc(c.sc[0])}${c.smart?'':` + ${esc(c.cm[0])} on ${esc(c.mt[0])}`}. Tap once when packed, twice if not needed tonight.</p>
+ ${grp.map(g=>`<div class="pkg"><span class="lbl">${esc(g)}</span>${I.filter(x=>x.g===g).map(x=>`<button class="pki ${ck[x.k]||''}" data-pk="${esc(x.k)}"><span class="pkb">${ck[x.k]==='ok'?'✓':ck[x.k]==='na'?'–':''}</span><span>${esc(x.t)}${x.why?`<small>${esc(x.why)}</small>`:''}</span></button>`).join('')}</div>`).join('')}
+ <div class="ctl" style="margin-top:8px"><label style="flex:1">Add your own item<input id="pkadd" placeholder="e.g. spare dovetail clamp"></label><button id="pkaddb" style="align-self:end">Add</button><button id="pkaway" class="${c.away?'on':''}" style="align-self:end">${c.away?'✓ ':''}Away-site basics for ${esc(site().name)}</button><button id="pkreset" style="align-self:end">Clear checks</button></div>
+ ${PK.custom.length?`<p class="note">Your items: ${PK.custom.map((x,i)=>`${esc(x)} <button class="lnk" data-pkcx="${i}">remove</button>`).join(' · ')}</p>`:''}
+ ${unp.length||PK.pins.length?`<details${unp.length?' open':''}><summary>Lessons from your logs</summary><ul class="note">${PK.pins.map((x,i)=>`<li>📌 ${esc(x)} <button class="lnk" data-pkun="${i}">unpin</button></li>`).join('')}${unp.map(x=>`<li>${esc(x)} <button class="lnk" data-pkpin="${esc(x)}">pin to every list</button></li>`).join('')}</ul></details>`:''}</div>
+ <div class="nlcard"><h3>Power for the night <span class="mono" style="float:right;color:var(--${sign})">${P.smart?'N/A':P.st==='?'?'—':P.st}</span></h3>
+ ${P.smart?'<p class="note">This smart telescope runs on its own battery. Bring a power bank for a long night.</p>':`
+ <p class="note">${P.hrs?`About ${P.hrs.toFixed(1)} h, from an hour before full dark to the end of darkness.`:'No full darkness on this night, so no run time to budget.'} Draw ${Math.round(P.w)} W → need about <b class="mono">${P.need!=null?Math.round(P.need):'?'} Wh</b>. Usable from your batteries: <b class="mono">${Math.round(P.use)} Wh</b> of ${Math.round(P.nom)} Wh (85% usable after conversion losses${P.cold<1?', then 70% for the cold: lithium batteries can drop to 60–80% of their capacity near freezing':''}).</p>
+ ${P.below.length?`<p class="bad">Below the rated discharge temperature of ${esc(P.below.map(b=>b.name).join(', '))} (${P.below.map(b=>b.min+'°F').join(', ')}). It may shut off: keep it insulated, off the ground, or in the car.</p>`:''}
+ ${P.st==='SHORT'?'<p class="bad">Not enough for the whole night. Add a battery, lower cooling (e.g. −5 °C instead of −10 °C), or plan a shorter session.</p>':P.st==='TIGHT'?'<p class="warn">Enough, with little margin.</p>':''}
+ <details><summary>Batteries (${PK.bat.length})</summary><ul class="note">${PK.bat.map((x,i)=>`<li>${x.qty>1?x.qty+' × ':''}${esc(x.name)}: ${x.wh} Wh${x.min!=null&&x.min!==''?`, discharges down to ${x.min}°F`:''} <button class="lnk" data-pkbx="${i}">remove</button></li>`).join('')||'<li>No batteries yet.</li>'}</ul>
+  <div class="rig"><label>Name<input id="pkbn" placeholder="e.g. Jackery Explorer 1000"></label><label>Capacity (Wh)<input id="pkbw" type="number" min="1"></label><label>How many<input id="pkbq" type="number" min="1" value="1"></label><label>Lowest discharge temp (°F, optional)<input id="pkbm" type="number"></label></div>
+  <div class="ctl"><button id="pkbadd">Add battery</button><button id="pkbj">Preset: Jackery Explorer 1000 (1002 Wh, discharge to 14°F)</button></div></details>
+ <details><summary>Draw by device (edit to match yours)</summary><ul class="note">${P.rows.map(r=>`<li><label class="inl">${esc(r.l)}${r.n>1?` × ${r.n}`:''} <input type="number" min="0" data-pkd="${r.k}" value="${pkW(r.k)}" style="width:80px"> W</label> ${r.k==='tab'?`<button class="lnk" id="pktab">${PK.tabon?'counted, tap to drop':'not counted, tap to add'}</button>`:''}<br><small>${esc(PKD[r.k][1])}</small></li>`).join('')}
+  ${PK.other.map((o,i)=>`<li><button class="lnk" data-pkot="${i}">${o.on?'✓':'○'}</button> ${esc(o.name)}: ${o.w} W ${o.note?`<small>${esc(o.note)}</small>`:''} <button class="lnk" data-pkox="${i}">remove</button></li>`).join('')}</ul>
+  <div class="rig"><label>Other device<input id="pkon" placeholder="e.g. laptop"></label><label>Watts<input id="pkow" type="number" min="0"></label></div>
+  <div class="ctl"><button id="pkoadd">Add device</button><button id="pkstar">Preset: Starlink Mini (about 30 W; 20–40 W reported)</button></div></details>`}</div>`;
+ const up=()=>{pkSave();pkRender()};
+ b.querySelectorAll('[data-pk]').forEach(el=>el.onclick=()=>{const k=el.dataset.pk,o=PK.chk[pkKey()]=PK.chk[pkKey()]||{};o[k]=!o[k]?'ok':o[k]==='ok'?'na':undefined;if(!o[k])delete o[k];up()});
+ const ad=()=>{const v=$('pkadd').value.trim();if(v&&!PK.custom.includes(v)){PK.custom.push(v);$('pkadd').value='';up()}};$('pkaddb').onclick=ad;$('pkadd').onkeydown=e=>{if(e.key==='Enter')ad()};
+ b.querySelectorAll('[data-pkcx]').forEach(el=>el.onclick=()=>{PK.custom.splice(+el.dataset.pkcx,1);up()});
+ b.querySelectorAll('[data-pkpin]').forEach(el=>el.onclick=()=>{PK.pins.push(el.dataset.pkpin);up()});
+ b.querySelectorAll('[data-pkun]').forEach(el=>el.onclick=()=>{PK.pins.splice(+el.dataset.pkun,1);up()});
+ $('pkaway').onclick=()=>{PK.away[site().id]=!PK.away[site().id];up()};
+ let arm=0;$('pkreset').onclick=e=>{if(!arm){arm=1;e.target.textContent='Tap again to clear';return}delete PK.chk[pkKey()];up()};
+ if(P.smart)return;
+ b.querySelectorAll('[data-pkbx]').forEach(el=>el.onclick=()=>{PK.bat.splice(+el.dataset.pkbx,1);up()});
+ $('pkbadd').onclick=()=>{const n=$('pkbn').value.trim(),w=+$('pkbw').value,q=Math.max(1,Math.round(+$('pkbq').value||1)),m=$('pkbm').value;if(!n||!(w>0))return;PK.bat.push({name:n,wh:w,qty:q,min:m===''?null:+m});up()};
+ $('pkbj').onclick=()=>{PK.bat.push({name:'Jackery Explorer 1000',wh:1002,qty:1,min:14});up()};
+ b.querySelectorAll('[data-pkd]').forEach(el=>el.onchange=()=>{const v=+el.value;if(v>=0)PK.draw[el.dataset.pkd]=v;up()});
+ if($('pktab'))$('pktab').onclick=()=>{PK.tabon=!PK.tabon;up()};
+ b.querySelectorAll('[data-pkot]').forEach(el=>el.onclick=()=>{const o=PK.other[+el.dataset.pkot];o.on=!o.on;up()});
+ b.querySelectorAll('[data-pkox]').forEach(el=>el.onclick=()=>{PK.other.splice(+el.dataset.pkox,1);up()});
+ $('pkoadd').onclick=()=>{const n=$('pkon').value.trim(),w=+$('pkow').value;if(!n||!(w>=0))return;PK.other.push({name:n,w,on:true});up()};
+ $('pkstar').onclick=()=>{PK.other.push({name:'Starlink Mini',w:30,on:true,note:'20–40 W reported by EcoFlow; varies with use and weather'});up()}}
+// summary recorded in the night log when a night starts
+function pkStatus(){try{const c=pkCtx(),I=pkItems(c),P=pkPower(c),ck=PK.chk[pkKey()]||{},need=I.filter(x=>ck[x.k]!=='na');
+ return {ready:need.filter(x=>ck[x.k]==='ok').length,total:need.length,missing:need.filter(x=>ck[x.k]!=='ok').map(x=>x.t),
+  power:P.smart?null:{status:P.st,need_wh:P.need!=null?Math.round(P.need):null,usable_wh:Math.round(P.use),cold_derate:P.cold<1}}}catch(e){return null}}
 syncSee();loadLim();render();fetchFC(false);
 if(!location.hash)history.replaceState(null,'',PROF?'#plan':'#setup');route();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -256,9 +256,10 @@ header{border-bottom:0}
 
 <section data-view="plan">
   <h2>Targets for this night</h2>
-  <p class="note">Only good fits for this night, site and rig are shown, ranked by usable dark hours above your minimum altitude and adjusted for Moon and framing. Tap a target for details.</p>
+  <p class="note">Good fits for this night, site and rig are listed first, ranked by usable dark hours above your minimum altitude and adjusted for Moon and framing. Use the search box to find any of the catalog's objects, even ones that are hidden or not up tonight. Tap a target for details. Catalog: <a href="https://github.com/mattiaverga/OpenNGC" style="color:var(--acc)">OpenNGC</a> (CC BY-SA 4.0).</p>
   <div id="det"></div>
   <details id="tlist" open><summary id="tlsum" class="tlsum"></summary>
+  <div class="ctl" style="margin:6px 0 4px"><label style="flex:1;min-width:240px">Search all objects<input id="q" type="search" placeholder="M31, NGC 7000, IC 434, Caldwell 20, Horsehead…" autocomplete="off" style="width:100%"></label></div><p class="note" id="qmsg"></p>
   <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Target</th><th>Usable</th><th>Best window</th><th>Max alt</th><th>Moon sep</th><th>Framing</th><th>Est. subs</th><th>Your data so far</th></tr></thead><tbody></tbody></table></div>
   <div id="hidn" style="margin-top:10px"></div>
   </details>
@@ -266,6 +267,7 @@ header{border-bottom:0}
 
 </main>
 
+<script src="catalog.js?v=1"></script>
 <script>
 {
 const R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),asin=x=>Math.asin(x)/R,atan2=(y,x)=>Math.atan2(y,x)/R,n360=x=>((x%360)+360)%360;
@@ -317,7 +319,16 @@ const wiki=t=>{const id=t[0].replace(/^M(\d+)$/,'Messier $1').replace(/^(NGC|IC)
 const azOf=(ra,dec,L,lat)=>{const H=L-ra;return n360(atan2(-sin(H)*cos(dec),cos(lat)*sin(dec)-sin(lat)*cos(dec)*cos(H)))};
 const dir=a=>['N','NE','E','SE','S','SW','W','NW'][Math.round(a/45)%8];
 const altWords=a=>a<0?'below the horizon':a<20?'low on the horizon':a<35?'about a third of the way up':a<60?'about halfway to overhead':a<75?'high in the sky':'nearly overhead';
-const TYPE={E:'Emission nebula',S:'Supernova remnant',P:'Planetary nebula',R:'Reflection nebula',G:'Galaxy',C:'Star cluster'};
+const TYPE={E:'Emission nebula',S:'Supernova remnant',P:'Planetary nebula',R:'Reflection nebula',G:'Galaxy',C:'Star cluster',D:'Dark nebula'};
+// ---- full catalog (OpenNGC, CC BY-SA 4.0, see catalog.js): curated entries above keep their names and sizes; the rest are added
+const CNAME={And:'Andromeda',Ant:'Antlia',Aps:'Apus',Aqr:'Aquarius',Aql:'Aquila',Ara:'Ara',Ari:'Aries',Aur:'Auriga',Boo:'Boötes',Cae:'Caelum',Cam:'Camelopardalis',Cnc:'Cancer',CVn:'Canes Venatici',CMa:'Canis Major',CMi:'Canis Minor',Cap:'Capricornus',Car:'Carina',Cas:'Cassiopeia',Cen:'Centaurus',Cep:'Cepheus',Cet:'Cetus',Cha:'Chamaeleon',Cir:'Circinus',Col:'Columba',Com:'Coma Berenices',CrA:'Corona Australis',CrB:'Corona Borealis',Crv:'Corvus',Crt:'Crater',Cru:'Crux',Cyg:'Cygnus',Del:'Delphinus',Dor:'Dorado',Dra:'Draco',Equ:'Equuleus',Eri:'Eridanus',For:'Fornax',Gem:'Gemini',Gru:'Grus',Her:'Hercules',Hor:'Horologium',Hya:'Hydra',Hyi:'Hydrus',Ind:'Indus',Lac:'Lacerta',Leo:'Leo',LMi:'Leo Minor',Lep:'Lepus',Lib:'Libra',Lup:'Lupus',Lyn:'Lynx',Lyr:'Lyra',Men:'Mensa',Mic:'Microscopium',Mon:'Monoceros',Mus:'Musca',Nor:'Norma',Oct:'Octans',Oph:'Ophiuchus',Ori:'Orion',Pav:'Pavo',Peg:'Pegasus',Per:'Perseus',Phe:'Phoenix',Pic:'Pictor',Psc:'Pisces',PsA:'Piscis Austrinus',Pup:'Puppis',Pyx:'Pyxis',Ret:'Reticulum',Sge:'Sagitta',Sgr:'Sagittarius',Sco:'Scorpius',Scl:'Sculptor',Sct:'Scutum',Ser:'Serpens',Sex:'Sextans',Tau:'Taurus',Tel:'Telescopium',Tri:'Triangulum',TrA:'Triangulum Australe',Tuc:'Tucana',UMa:'Ursa Major',UMi:'Ursa Minor',Vel:'Vela',Vir:'Virgo',Vol:'Volans',Vul:'Vulpecula'};
+const NORM=x=>String(x).toLowerCase().replace(/messier\s*/g,'m').replace(/caldwell\s*/g,'c').replace(/sharpless\s*/g,'sh').replace(/[\s\-_'’.,&]/g,'');
+if(typeof CAT!=='undefined'){const cur=new Map(T.map(t=>[NORM(t[0]),t]));
+ for(const c of CAT){const al=[c[0],...c[9]];const hit=al.map(NORM).map(a=>cur.get(a)).find(Boolean);
+  if(hit){hit[6]=(hit[6]||[]).concat(al,c[1]?[c[1]]:[]);if(!CON[hit[0]])CON[hit[0]]=CNAME[c[7]]||c[7];if(hit[7]==null)hit[7]=c[8];continue}
+  T.push([c[0],c[1]||'',c[2],c[3],c[4]||1,c[6],al.slice(1),c[8]]);if(c[5])MINOR[c[0]]=c[5];CON[c[0]]=CNAME[c[7]]||c[7]}}
+T.forEach(t=>{t[8]=[t[0],t[1],...(t[6]||[])].map(NORM)});
+const BROAD=['G','R','C','D'];
 const HIST=P.history||{};
 const DARKS=P.darks||[];
 
@@ -468,7 +479,7 @@ function render(){try{panelSum()}catch(e){}
   if(SS){}
   else if(gr>8)out.push(['warn',`Guide ratio ${gr.toFixed(1)}:1 (imaging ${sc[1]} mm vs guide ${gd[1]} mm). With a long focal length and a small guide scope, guiding errors show up as elongated stars. An off-axis guider or the longer guide scope is the safer choice.`,'Guide scope too short for this focal length']);
   else out.push(['good',`Guide ratio ${gr.toFixed(1)}:1 is fine for this focal length.`]);
-  {const t=T.find(x=>x[0]===$('ftgt').value)||T[0];if(FK(fi)==='nb'&&['G','R','C'].includes(t[5]))out.push(['bad',`${FILTS[fi]} passes only narrow emission lines such as hydrogen-alpha. ${t[0]} is a ${TYPE[t[5]].toLowerCase()} that shines mainly by starlight${t[5]==='R'?' reflected off dust':''}, so the filter would block most of its light. Use no filter or a UV/IR cut instead. (Advanced exception: some imagers add a separate Ha layer to galaxies like M33 or M101 to boost their red star-forming regions.)`,'Wrong filter for this target']);
+  {const t=T.find(x=>x[0]===$('ftgt').value)||T[0];if(FK(fi)==='nb'&&BROAD.includes(t[5]))out.push(['bad',`${FILTS[fi]} passes only narrow emission lines such as hydrogen-alpha. ${t[0]} is a ${TYPE[t[5]].toLowerCase()} that shines mainly by starlight${t[5]==='R'?' reflected off dust':''}, so the filter would block most of its light. Use no filter or a UV/IR cut instead. (Advanced exception: some imagers add a separate Ha layer to galaxies like M33 or M101 to boost their red star-forming regions.)`,'Wrong filter for this target']);
    else if(FK(fi)==='none'&&['E','S','P'].includes(t[5]))out.push(['tip',`${t[0]} is an emission ${t[5]==='P'?'nebula':'target'}: ${nbHint()} would boost it and cut light pollution.`]);}
   if(FSZ(fi)==='1.25'&&Math.hypot(cm[1],cm[2])>17)out.push(['bad',`${FILTS[fi]} is a 1.25″ filter. On the ${cm[0]}\u2019s larger sensor it will likely vignette (dark corners). A 2″ filter, or a smaller sensor such as the 533, avoids that.`,'Filter will vignette']);
   if(FK(fi)==='none'&&(st.bortle||0)>=6&&cm[4]===0)out.push(['note',SS?`${st.name} is light polluted. For nebulae, switch on the smart scope\u2019s built-in dual-band filter.`:`${st.name} is light polluted. For nebulae, ${nbHint()} will do far more than broadband here.`]);
@@ -496,19 +507,19 @@ function render(){try{panelSum()}catch(e){}
  const rows=T.map(t=>{const ra=t[2]*15,dec=t[3];let use=0,mfree=0,mx=-90,w0=null,w1=null;const curve=[];
   let tr=null,ph=null;
   for(const x of N.s){const a=alt(ra,dec,x.L,st.lat),ha=n360(x.L-ra);curve.push(a);if(x.sa<-18){if(a>mx)mx=a;if(a>=L.minalt){use++;if(x.ma<0)mfree++;w0??=x.t;w1=x.t;if(ph!==null&&ph>300&&ha<60)tr=x.t}}ph=x.sa<-18&&a>=L.minalt?ha:null}
-  const ms=sep(ra,dec,N.mid.mo.ra,N.mid.mo.dec),hrs=use*5/60,mfh=mfree*5/60,broad=['G','R','C'].includes(t[5]);
+  const ms=sep(ra,dec,N.mid.mo.ra,N.mid.mo.dec),hrs=use*5/60,mfh=mfree*5/60,broad=BROAD.includes(t[5]);
   let mf=1;if(broad&&N.illum>0.4){mf=mfh/(hrs||1)*0.8+0.2;if(ms<60)mf*=0.6}else if(!broad&&N.illum>0.6&&ms<30)mf=0.6;
   const fr=t[4]/Math.min(fw,fhh);let ff=fr>1.15?0.6:fr<0.08?0.5:fr<0.2?0.8:1;
   const fl=fr>1.15?['Mosaic needed','bad']:fr<0.08?['Very small in frame','warn']:fr<0.2?['Small, crop later','warn']:fr>0.9?['Tight fit','warn']:['Good fit','good'];
   const eff=broad&&N.illum>0.4?mfh:hrs;
   const nb=FK(fi)==='nb',why=[];
-  if(hrs<1)why.push(`only ${fh(hrs)} above ${L.minalt}° in darkness`);
+  if(mx<=0)why.push('below the horizon all night from here');else if(use===0)why.push(`never above ${L.minalt}° in darkness tonight (max ${Math.round(mx)}°)`);else if(hrs<1)why.push(`only ${fh(hrs)} above ${L.minalt}° in darkness`);
   if(fr>1.15)why.push('too big for this frame (mosaic)');
   if(fr<0.08)why.push('too small for this frame');
   if(broad&&N.illum>0.4&&mfh<1)why.push(`galaxy/broadband target with the Moon ${Math.round(N.illum*100)}% lit and up`);
   if(broad&&nb)why.push('needs broadband, but a narrowband filter is selected');
   if(t[4]<5&&+$('seeing').value>=5)why.push('small detail target in poor seeing');
-  return {t,hrs,mfh,mx,w0,w1,ms,broad,tr,hide:why.join('; '),score:hrs*mf*ff,fr,fl,curve,subs:Math.floor(eff*3600*0.9/sub)}}).filter(r=>r.hrs>0).sort((a,b)=>b.score-a.score);
+  return {t,hrs,mfh,mx,w0,w1,ms,broad,tr,hide:why.join('; '),score:hrs*mf*ff,fr,fl,curve,subs:Math.floor(eff*3600*0.9/sub)}}).sort((a,b)=>b.score-a.score||b.mx-a.mx);
  const good=rows.filter(r=>!r.hide),hidden=rows.filter(r=>r.hide);
 
  // verdict
@@ -565,11 +576,13 @@ function render(){try{panelSum()}catch(e){}
 
  // table
  const ck=(cm[0].match(/\d{3,4}M[CM]/)||[cm[0]])[0];
- const list=showAll?rows:good;
- $('hidn').innerHTML=hidden.length?`<button id="tgl">${showAll?'Show only good fits':`Show ${hidden.length} hidden targets`}</button>`+(showAll?'':`<details><summary>Why ${hidden.length} targets are hidden</summary><ul class="note">${hidden.map(r=>`<li><b>${esc(r.t[0])}</b> ${esc(r.t[1])}: ${esc(r.hide)}</li>`).join('')}</ul></details>`):'';
+ const q=NORM($('q').value||'');let list=showAll?rows:good;
+ if(q){const sc=t=>t[8].some(a=>a===q)?3:t[8].some(a=>a.startsWith(q))?2:t[8].some(a=>a.includes(q))?1:0;let m=rows.map(r=>[r,sc(r.t)]).filter(x=>x[1]);if(/^[a-z]+\d+$/.test(q)&&m.some(x=>x[1]===3))m=m.filter(x=>x[1]===3);else if(/^[a-z]+\d+$/.test(q))m=m.filter(x=>x[1]>=2);list=m.sort((a,b)=>b[1]-a[1]||(!!a[0].hide-!!b[0].hide)||b[0].score-a[0].score).map(x=>x[0]);
+  $('qmsg').textContent=list.length?`${list.length} match${list.length>1?'es':''}${list.length>60?', showing 60':''}. Dimmed rows are hidden tonight; the reason is under the name.`:'No match. Try M31, NGC 7000, IC 434, Caldwell 20, Sh2-129 or a name like Horsehead.'}else $('qmsg').textContent=`${T.length} objects in the catalog, ${good.length} good fits tonight.`;
+ $('hidn').innerHTML=q?'':hidden.length?`<button id="tgl">${showAll?'Show only good fits':`Show ${hidden.length} hidden targets`}</button>`+(showAll?'':`<details><summary>Why ${hidden.length} targets are hidden</summary><ul class="note">${hidden.slice(0,80).map(r=>`<li><b>${esc(r.t[0])}</b> ${esc(r.t[1])}: ${esc(r.hide)}</li>`).join('')}${hidden.length>80?`<li>…and ${hidden.length-80} more. Use the search box to find any object.</li>`:''}</ul></details>`):'';
  if($('tgl'))$('tgl').onclick=()=>{showAll=!showAll;render()};
- $('tbl').tBodies[0].innerHTML=list.slice(0,showAll?60:25).map((r,i)=>{const h=HIST[r.t[0]],hs=h?Object.entries(h).map(([c,v])=>`${v.toFixed(1)} h ${c}`).join(', '):'';
-  return `<tr class="t${sel===r.t[0]?' sel':''}"${r.hide?' style="opacity:.55"':''} data-id="${esc(r.t[0])}" tabindex="0"><td><b>${esc(r.t[0])}</b> ${esc(r.t[1])}<br><span class="pill">${TYPE[r.t[5]]}</span> <span class="note">${esc(CON[r.t[0]]||'')}</span></td><td>${fh(r.hrs)}${r.broad&&N.illum>0.4?`<br><span class="note">${fh(r.mfh)} moon-free</span>`:''}</td><td>${fmt(r.w0)}–${fmt(r.w1)}</td><td>${Math.round(r.mx)}°</td><td class="${r.ms<30?'bad':r.ms<60?'warn':''}">${Math.round(r.ms)}°</td><td class="${r.fl[1]}">${r.fl[0]}${frameSVG(r.t,fw,fhh,true)}</td><td>${r.subs} × ${sub}s</td><td>${esc(hs)}</td></tr>`}).join('')||'<tr><td colspan="8">No targets clear your minimum altitude during darkness.</td></tr>';
+ $('tbl').tBodies[0].innerHTML=list.slice(0,showAll||q?60:25).map((r,i)=>{const h=HIST[r.t[0]],hs=h?Object.entries(h).map(([c,v])=>`${v.toFixed(1)} h ${c}`).join(', '):'';
+  return `<tr class="t${sel===r.t[0]?' sel':''}"${r.hide?' style="opacity:.55"':''} data-id="${esc(r.t[0])}" tabindex="0"><td><b>${esc(r.t[0])}</b> ${esc(r.t[1])}<br><span class="pill">${TYPE[r.t[5]]}</span> <span class="note">${esc(CON[r.t[0]]||'')}</span>${r.hide&&(q||showAll)?`<br><span class="note warn">Hidden: ${esc(r.hide)}</span>`:''}</td><td>${fh(r.hrs)}${r.broad&&N.illum>0.4?`<br><span class="note">${fh(r.mfh)} moon-free</span>`:''}</td><td>${fmt(r.w0)}–${fmt(r.w1)}</td><td>${Math.round(r.mx)}°</td><td class="${r.ms<30?'bad':r.ms<60?'warn':''}">${Math.round(r.ms)}°</td><td class="${r.fl[1]}">${r.fl[0]}${frameSVG(r.t,fw,fhh,true)}</td><td>${r.subs} × ${sub}s</td><td>${esc(hs)}</td></tr>`}).join('')||'<tr><td colspan="8">No targets clear your minimum altitude during darkness.</td></tr>';
  {const n=$('tbl').querySelectorAll('tr.t').length,ts=$('tlsum');ts.className='tlsum'+(sel?'':' nosel');ts.textContent=sel?($('tlist').open?`▾ Hide the target list`:`▸ Change target: show all ${n} targets`):'Target list';}
  $('tlist').ontoggle=()=>{const n=$('tbl').querySelectorAll('tr.t').length;$('tlsum').textContent=sel?($('tlist').open?'▾ Hide the target list':`▸ Change target: show all ${n} targets`):'Target list'};
  for(const tr of $('tbl').querySelectorAll('tr.t')){const go=()=>{sel=sel===tr.dataset.id?null:tr.dataset.id;skyI=null;if(sel){$('ftgt').value=sel;S.ftgt=sel;save()}$('tlist').open=!sel;render();if(sel)$('det').scrollIntoView({block:'start',behavior:'smooth'})};tr.onclick=go;tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}}
@@ -589,7 +602,7 @@ function render(){try{panelSum()}catch(e){}
  const dx0=N.dark0?(N.dark0-N.t0)/(N.t1-N.t0)*svgW:0,dx1=N.dark1?(N.dark1-N.t0)/(N.t1-N.t0)*svgW:0,ly=H-L.minalt/90*H;
  $('det').innerHTML=`<div class="det"><button id="detx" style="float:right">✕ Close</button><button id="detgo" class="primary" style="float:right;margin-right:8px">${NL&&!NL.field.end?'▶ Add to tonight’s log':'▶ Start night with '+esc(r.t[0])}</button><h3 style="font-size:24px">${esc(r.t[0])} ${esc(r.t[1])}</h3><p class="note">${TYPE[r.t[5]]} in ${esc(CON[r.t[0]]||'')}, about ${r.t[4]}′ (${(r.t[4]/60).toFixed(2)}°) across. <a href="${wiki(r.t)}" style="color:var(--acc)">Read about it on Wikipedia</a>.<br> Altitude from noon to noon; shaded area is darkness, dashed line your ${L.minalt}° limit.</p>
  <svg viewBox="0 0 ${svgW} ${H}" preserveAspectRatio="none" class="alt" role="img" aria-label="Altitude curve"><rect x="${dx0}" y="0" width="${Math.max(0,dx1-dx0)}" height="${H}" fill="var(--bg3)"/><line x1="0" x2="${svgW}" y1="${ly}" y2="${ly}" stroke="var(--mut)" stroke-dasharray="6 6"/><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
- <div class="grid2" style="margin-top:12px"><div><b>Acquisition</b><ul class="note"><li>Window: ${fmt(r.w0)} to ${fmt(r.w1)}, peaking at ${Math.round(r.mx)}°.</li><li>About ${r.subs} subs at ${sub}s (${fh(r.subs*sub/3600)}) tonight.</li><li>${esc(r.fl[0])}: target fills about ${Math.round(r.fr*100)}% of the short side of the frame.</li><li style="list-style:none;margin-left:-18px">${frameSVG(r.t,fw,fhh,false)}</li><li>Filter: ${esc(rec)}</li>${fWarn?`<li class="warn">${esc(fWarn)}</li>`:''}</ul>
+ ${!r.w0?`<p class="bad" style="margin-top:12px">Not observable tonight from ${esc(st.name)}: ${esc(r.hide)}. Try another date or site; the framing preview in Rig still works.</p>`:''}<div class="grid2" style="margin-top:12px${!r.w0?';display:none':''}"><div><b>Acquisition</b><ul class="note"><li>Window: ${fmt(r.w0)} to ${fmt(r.w1)}, peaking at ${Math.round(r.mx)}°.</li><li>About ${r.subs} subs at ${sub}s (${fh(r.subs*sub/3600)}) tonight.</li><li>${esc(r.fl[0])}: target fills about ${Math.round(r.fr*100)}% of the short side of the frame.</li><li style="list-style:none;margin-left:-18px">${frameSVG(r.t,fw,fhh,false)}</li><li>Filter: ${esc(rec)}</li>${fWarn?`<li class="warn">${esc(fWarn)}</li>`:''}</ul>
  <b>Meridian flip</b><ul class="note"><li>${SMART.has(sc[0])?'Not needed: this smart telescope tracks in alt-azimuth mode, so there is no meridian flip.':r.tr?`<span class="warn">Flip around ${fmt(r.tr)}.</span> That is when ${esc(r.t[0])} crosses the meridian, the imaginary north\u2013south line through the point overhead, where it is at its highest. Make sure auto meridian flip is on in your capture app (ASIAIR, NINA and others) and nothing can snag cables. You lose about 5 to 10 minutes while it flips and re-centers.`:`No flip needed: ${esc(r.t[0])} doesn\u2019t cross the meridian during your window (${fmt(r.w0)} to ${fmt(r.w1)}).`}</li>${SMART.has(sc[0])?'':`<li>Why: most imaging mounts are German equatorial. Once the target crosses the meridian, the camera end of the scope would keep swinging toward the tripod legs and could hit them, so the mount swings to the other side and carries on. The image comes out rotated 180°, and stacking software handles that.</li>`}</ul>
  <b>Dithering</b><ul class="note">${SMART.has(sc[0])?'<li>Handled by the smart telescope\u2019s app; there is no separate guiding to set up.</li>':`<li>Turn it on, dithering every ${Math.max(1,Math.round(300/sub))} sub${Math.max(1,Math.round(300/sub))>1?'s':''} (about every 5 minutes at ${sub}s). Each dither costs roughly 10 to 20 seconds while guiding settles.</li><li>Why: dithering nudges the mount a few pixels between subs so hot pixels and sensor noise land in different places on each frame. Stacking then rejects them, which avoids the \u201cwalking noise\u201d streaks you can get with color cameras.</li><li>Leave it off only when you aren\u2019t guiding, or for very short-exposure work like planets.</li>`}</ul></div>
  <div><b>Calibration</b><ul class="note">${SSd?'<li>Calibration is handled in the smart telescope\u2019s own app; follow its steps.</li>':`<li>${esc(dkTxt)}</li><li>Take new flats if you changed the camera rotation, focus or optical train since your last flats.</li>`}</ul>
@@ -755,6 +768,7 @@ async function nlExport(l){const name=nlFile(l),msg=t=>{if($('nlmsg'))$('nlmsg')
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg(`Saved ${name} to Downloads.`)}catch(e){msg('Saving files is blocked here.')}}
 $('det').addEventListener('click',e=>{if(e.target.id==='detgo'&&sel){$('ftgt').value=sel;if(!NL||NL.field.end){if(NL&&NL.field.end){NLS.unshift(NL);NL=null}nlStart()}else if(!NL.plan.targets.some(t=>t.id===sel)){const x=nlTarget(sel);if(x){NL.plan.targets.push(x);NL.field.entries.push({t:nlNow(),kind:'note',text:'Added target '+sel});nlSave()}}nlRender(true);goView('night');return}
  if(e.target.id==='detx'){sel=null;skyI=null;$('tlist').open=true;render();$('tlist').scrollIntoView({block:'start',behavior:'smooth'})}});
+{let qt;$('q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(render,150)})}
 syncSee();loadLim();render();fetchFC(false);
 if(!location.hash)history.replaceState(null,'',PROF?'#plan':'#setup');route();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});

@@ -652,6 +652,13 @@ const goView=v=>{if(location.hash==='#'+v)route();else location.hash=v};window.a
 
 // ---- Night log v2 (dive-log style). The camera records frames; this records the plan, context and story.
 let NL=null,NLS=[];try{NL=JSON.parse(localStorage.getItem('np_nl_active')||'null');NLS=JSON.parse(localStorage.getItem('np_nl_logs')||'[]')}catch(e){}
+function nlNorm(l){if(!l||!l.plan)return l;const p=l.plan;p.targets=p.targets||[];p.rig=p.rig||{};p.forecast=p.forecast||{};
+ p.calibration=Object.assign({darks:{mode:'later',count:20},flats:{mode:'later',count:30},bias:{mode:'library',count:30}},p.calibration||{});
+ l.field=Object.assign({start:new Date().toISOString(),end:null,conditions:{},companions:'',entries:[],photos:[]},l.field||{});
+ for(const k of ['conditions'])l.field[k]=l.field[k]||{};for(const k of ['entries','photos'])l.field[k]=l.field[k]||[];
+ l.wrapup=Object.assign({rating:null,highlight:'',lessons:'',calibration_done:{}},l.wrapup||{});l.wrapup.calibration_done=l.wrapup.calibration_done||{};
+ p.targets.forEach(t=>{if(t.got_subs===undefined)t.got_subs=null});l.version=2;return l}
+NL=nlNorm(NL);NLS=NLS.map(nlNorm).filter(x=>x&&x.plan);
 const nlSave=()=>{try{localStorage.setItem('np_nl_active',JSON.stringify(NL));localStorage.setItem('np_nl_logs',JSON.stringify(NLS))}catch(e){const m=$('nlmsg');if(m)m.textContent='Storage is full: save the log file now.'}};
 const nlNow=()=>new Date().toISOString();
 const nlT=iso=>new Date(iso).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
@@ -683,7 +690,8 @@ function nlStart(){const F=LAST&&LAST.FS;
  nlSave();nlRender(true)}
 const chip=(attr,val,label,on)=>`<button class="chip${on?' on':''}" ${attr}="${esc(val)}">${esc(label)}</button>`;
 const step=(attr,val)=>`<span class="stepper"><button ${attr}="-">−</button><b class="mono">${val??'–'}</b><button ${attr}="+">+</button></span>`;
-function nlRender(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.textContent=NL&&!NL.field.end?' ● LIVE':''}
+function nlRender(force){try{nlRender0(force)}catch(e){const b=$('nlbody');if(b){b.innerHTML=`<p class="bad">The night log hit an error (${esc(e.message)}). Your data is still saved on this device.</p><div class="chips"><button id="nlrescue">Save the current log file</button><button id="nlreset">Start fresh (keeps saved nights)</button></div>`;$('nlrescue').onclick=()=>NL&&nlExport(NL);let arm=0;$('nlreset').onclick=ev=>{if(!arm){arm=1;ev.target.textContent='Tap again to confirm';return}if(NL){NLS.unshift(NL)}NL=null;nlSave();nlRender(true)}}}}
+function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.textContent=NL&&!NL.field.end?' ● LIVE':''}
  if(!force&&b.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  if(!NL){$('nlsum').textContent=NLS.length?`No night running. ${NLS.length} saved night${NLS.length>1?'s':''}.`:'No night running.';
   b.innerHTML=`<p class="note">The camera records the frames. This records what it can't: the plan, the site and filter, the conditions you felt, what happened, and the story of the night.</p><div class="ctl"><button id="nlstart" class="primary big">▶ Start night</button><a href="#plan" class="note" style="align-self:center">or pick a target in Plan and tap Start night there</a></div>`+nlPast();

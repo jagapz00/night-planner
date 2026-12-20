@@ -1,6 +1,6 @@
 // Blue Dot Dark Sky Planner: offline cache for the app files only.
 // Forecast data is not cached here (the page keeps its last forecast itself).
-const CACHE='bluedot-v1';
+const CACHE='bluedot-v2';
 const FILES=['./','index.html','logo.svg?v=2','apple-touch-icon.png?v=2','icon-192.png?v=2','icon-512.png?v=2','manifest.webmanifest?v=2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

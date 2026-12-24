@@ -150,6 +150,10 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
 .pkline{margin-top:10px}.pkline a{color:var(--acc);text-decoration:none}
 #pack .rig label{min-width:0}
 :root.red .pki.ok,:root.red .pki.ok .pkb{border-color:var(--acc);color:var(--ink)}
+.rcmiss{color:var(--mid);font-family:'JetBrains Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.08em}.rcv{color:var(--go)}
+.nlrow.rc{flex-wrap:wrap}.rcsel{min-height:52px;max-width:220px}.tfilt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;flex-basis:100%}
+#nlrc.rcopen{border-color:var(--mid)}.rcwarn{border-color:var(--mid)}#nlog .tfilt .chip{min-height:52px}
+:root.red .rcv{color:var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -684,7 +688,8 @@ function nlNorm(l){if(!l||!l.plan)return l;const p=l.plan;p.targets=p.targets||[
  l.field=Object.assign({start:new Date().toISOString(),end:null,conditions:{},companions:'',entries:[],photos:[]},l.field||{});
  for(const k of ['conditions'])l.field[k]=l.field[k]||{};for(const k of ['entries','photos'])l.field[k]=l.field[k]||[];
  l.wrapup=Object.assign({rating:null,highlight:'',lessons:'',calibration_done:{}},l.wrapup||{});l.wrapup.calibration_done=l.wrapup.calibration_done||{};
- p.targets.forEach(t=>{if(t.got_subs===undefined)t.got_subs=null});l.version=2;return l}
+ p.targets.forEach(t=>{if(t.got_subs===undefined)t.got_subs=null;if(t.filter_confirmed===undefined)t.filter_confirmed=null});
+ l.confirmed=Object.assign({site:null,scope:null,camera:null,filter:null,mount:null,guide:null},l.confirmed||{});l.version=2;return l}
 NL=nlNorm(NL);NLS=NLS.map(nlNorm).filter(x=>x&&x.plan);
 const nlSave=()=>{try{localStorage.setItem('np_nl_active',JSON.stringify(NL));localStorage.setItem('np_nl_logs',JSON.stringify(NLS))}catch(e){const m=$('nlmsg');if(m)m.textContent='Storage is full: save the log file now.'}};
 const nlNow=()=>new Date().toISOString();
@@ -698,11 +703,27 @@ const pGet=async id=>{const db=await PDB();return new Promise(ok=>{const q=db.tr
 const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.8))};img.onerror=no;img.src=URL.createObjectURL(file)});
 function nlRig(){const sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value];return {scope:sc[0],focal_mm:sc[1],f_ratio:sc[2],camera:cm[0],filter:FILTS[+$('filt').value],mount:SMART.has(sc[0])?null:MOUNTS[+$('mount').value][0],guide:SMART.has(sc[0])?null:GUIDES[+$('guide').value][0],sub_s:+$('sub').value,seeing_arcsec:+$('seeing').value}}
 function nlTarget(id){const r=LAST&&LAST.rows.find(x=>x.t[0]===id),t=T.find(x=>x[0]===id);if(!t)return null;
- return {id:t[0],name:t[1],asiair_name:t[0],window:r&&r.w0?[new Date(r.w0).toISOString(),new Date(r.w1).toISOString()]:null,planned_subs:r?r.subs:null,sub_s:+$('sub').value,filter:FILTS[+$('filt').value],got_subs:null}}
+ return {id:t[0],name:t[1],asiair_name:t[0],window:r&&r.w0?[new Date(r.w0).toISOString(),new Date(r.w1).toISOString()]:null,planned_subs:r?r.subs:null,sub_s:+$('sub').value,filter:FILTS[+$('filt').value],filter_confirmed:null,got_subs:null}}
 const CAL=[['darks','Darks'],['flats','Flats'],['bias','Bias / dark flats']];
 const CALM=[['new','New'],['library','Use library'],['none','None'],['later','Later']];
 const COND=[['sky','Sky as you saw it',[['1','1 poor'],['2','2'],['3','3'],['4','4'],['5','5 superb']]],['wind','Wind',[['calm','Calm'],['breezy','Breezy'],['windy','Windy']]],['dew','Dew',[['none','None'],['some','Some'],['heavy','Heavy']]],['cold','Cold',[['mild','Mild'],['cold','Cold'],['brutal','Brutal']]],['moon','Moon glare',[['no','No'],['some','Some'],['strong','Strong']]]];
 const QEV=['Guiding lost','Clouds came in','Clouds cleared','Refocused','Meridian flip OK','Meridian flip failed','Dew on optics','Battery / power','Wi-Fi dropped','Plate solve failed'];
+// ---- what was really used (the image files don't record site, scope or filter). null = not recorded, never "none".
+const RF=[['site','Site'],['scope','Telescope'],['camera','Camera'],['filter','Filter'],['mount','Mount'],['guide','Guiding']];
+const noFilt=v=>!v||/^none/i.test(v)||FILT.some(f=>f[0]===v&&f[1]==='none');
+const FOPTS=()=>['No filter','UV/IR cut',...FILT.filter(f=>f[1]!=='none').map(f=>f[0])];
+const rcPlan=(l,k)=>k==='site'?l.plan.site:l.plan.rig[k];
+const rcOpts=(l,k)=>{const o=k==='site'?SITES.map(x=>x.name):k==='scope'?SCOPES.map(x=>x[0]):k==='camera'?CAMS.map(x=>x[0]):k==='filter'?FOPTS():k==='mount'?MOUNTS.map(x=>x[0]):GUIDES.map(x=>x[0]);const pv=rcPlan(l,k);return pv&&!o.includes(pv)&&!(k==='filter'&&noFilt(pv))?[pv,...o]:o};
+// one-tap answers: the planned value, except a planned "None / UV-IR cut" which must be answered as one or the other
+const rcYes=(l,k)=>{const pv=rcPlan(l,k);return k==='filter'&&noFilt(pv)?['No filter','UV/IR cut']:pv?[pv]:[]};
+const rcNeed=l=>RF.filter(([k])=>!(k==='mount'||k==='guide')||l.plan.rig[k]!=null);
+function rcSet(l,k,v){const pv=rcPlan(l,k),o={value:v,t:nlNow(),changed:v!==pv};if(k==='scope'){const sc=SCOPES.find(x=>x[0]===v);o.focal_mm=sc?sc[1]:null}
+ l.confirmed[k]=o;if(o.changed)l.field.entries.push({t:nlNow(),kind:'note',text:`${RF.find(x=>x[0]===k)[1]} actually used: ${v} (planned ${pv||'none'})`})}
+function rcMissing(l){const m=rcNeed(l).filter(([k])=>!l.confirmed[k]).map(([k,lab])=>lab);for(const t of l.plan.targets)if(!t.filter_confirmed)m.push('Filter for '+t.id);return m}
+const rcSel=(attr,opts,cur)=>`<select ${attr} class="rcsel"><option value="">${cur?'Change…':'Something else…'}</option>${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
+function rcRow(l,k,lab){const c=l.confirmed[k];return `<div class="nlrow rc${c?' ok':''}"><div><b>${lab}</b> ${c?`<span class="rcv">✓ ${esc(c.value)}</span>${c.changed?` <span class="note">(planned ${esc(rcPlan(l,k)||'none')})</span>`:''}`:`<span class="rcmiss">not recorded</span> <span class="note">planned: ${esc(rcPlan(l,k)||'none')}</span>`}</div><div class="chips">${c?'':rcYes(l,k).map(v=>chip('data-rc',k+'|'+v,'✓ '+v,false)).join('')}${rcSel(`data-rcs="${k}"`,rcOpts(l,k),c)}</div></div>`}
+function tfRow(l,t,i){const c=t.filter_confirmed,rf=l.confirmed.filter,yes=rf?[rf.value]:rcYes({plan:{site:'',rig:{filter:t.filter}}},'filter');
+ return `<div class="tfilt"><span class="lbl">Filter on ${esc(t.id)}</span>${c?`<span class="rcv">✓ ${esc(c.value)}</span>`:`<span class="rcmiss">not recorded</span>${yes.map(v=>chip('data-tf',i+'|'+v,'✓ '+v,false)).join('')}`}${rcSel(`data-tfs="${i}"`,FOPTS(),c)}</div>`}
 function nlStart(){const F=LAST&&LAST.FS;
  NL={format:'bluedot-nightlog',version:2,
   plan:{night:$('date').value,site:site().name,bortle:site().bortle??null,rig:nlRig(),targets:[],
@@ -712,6 +733,7 @@ function nlStart(){const F=LAST&&LAST.FS;
    forecast:{call:LAST?LAST.call:null,confidence:F?F.conf:null,cloud_pct:F?Math.round(F.cc):null,models:F?Object.fromEntries(F.per.map(p=>[p.nm,Math.round(p.cc)])):null,outlier:F&&F.out?F.out.p.nm:null,nws_pct:F&&F.nw!=null?Math.round(F.nw):null,gust_mph:F?Math.round(F.gu):null,low_f:F?Math.round(F.tp):null,downloaded:F?new Date(F.at).toISOString():null,reasons:LAST?LAST.why:[]}},
   field:{start:nlNow(),end:null,conditions:{},companions:'',entries:[],photos:[]},
   wrapup:{rating:null,highlight:'',lessons:'',calibration_done:{}},
+  confirmed:{site:null,scope:null,camera:null,filter:null,mount:null,guide:null},
   actual:null,results:null};
  NL.plan.packing=pkStatus();
  const ft=$('ftgt').value;if(ft){const x=nlTarget(ft);if(x)NL.plan.targets.push(x)}
@@ -726,10 +748,14 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
   $('nlstart').onclick=nlStart;nlPastWire();return}
  const p=NL.plan,f=NL.field,w=NL.wrapup,r=p.rig,c=p.calibration,cd=f.conditions;
  const el=Math.round(((f.end?Date.parse(f.end):Date.now())-Date.parse(f.start))/60000);
+ const need=rcNeed(NL),rcN=need.filter(([k])=>!NL.confirmed[k]),miss=rcMissing(NL);
  $('nlsum').textContent=`${f.end?'Ended':'Running'}: ${p.site}, ${p.night}, ${p.targets.map(t=>t.id).join(', ')||'no target yet'}`;
  b.innerHTML=`<div class="nlhead"><span class="nlstate${f.end?'':' live'}">${f.end?'Ended':'● Live'}</span><span class="mono">${Math.floor(el/60)} h ${String(el%60).padStart(2,'0')} min</span><span class="note">${esc(p.site)} · dark until ${p.dark?nlT(p.dark[1]):'?'} · Moon ${p.moon_pct??'?'}% · call at start ${esc(p.forecast.call||'none')}</span></div>
- <div class="nlcard"><h3>Rig</h3><p class="note">${esc(r.scope)} + ${esc(r.camera)} · ${esc(r.filter)}${r.mount?` · ${esc(r.mount)}`:''}${r.guide?` · guide ${esc(r.guide)}`:''}</p><button id="nlrig">Update rig to Plan selection</button></div>
- <div class="nlcard"><h3>Lights</h3>${p.targets.map((t,i)=>`<div class="nlrow"><div><b>${esc(t.id)}</b> <span class="note">${esc(t.name)} · ${esc(t.filter)}</span><label class="inl">ASIAIR name<input data-an="${i}" value="${esc(t.asiair_name)}"></label></div><div class="nlnums"><span><span class="lbl">Subs</span>${step(`data-ts${i}`,t.planned_subs)}</span><span><span class="lbl">Seconds</span>${step(`data-te${i}`,t.sub_s)}</span><span class="note mono">≈ ${t.planned_subs&&t.sub_s?(t.planned_subs*t.sub_s/3600).toFixed(1):'–'} h</span></div>
+ <div class="nlcard${rcN.length?' rcopen':''}" id="nlrc"><h3>What’s really on the rig <span class="mono" style="float:right;color:var(--${rcN.length?'mid':'go'})">${need.length-rcN.length} / ${need.length}</span></h3>
+  ${rcN.length?`<p class="note">Your image files won’t record these. Tap ✓ if it matches the plan; anything you skip stays “not recorded”, never “none”.</p>${rcN.length>1?'<button id="rcall" class="primary big">✓ All as planned</button>':''}`:''}
+  ${need.map(([k,lab])=>rcRow(NL,k,lab)).join('')}
+  <div class="chips" style="margin-top:8px"><button id="nlrig">Rig changed in Plan: update the planned rig</button></div></div>
+ <div class="nlcard"><h3>Lights</h3>${p.targets.map((t,i)=>`<div class="nlrow"><div><b>${esc(t.id)}</b> <span class="note">${esc(t.name)} · planned ${esc(t.filter)}</span><label class="inl">ASIAIR name<input data-an="${i}" value="${esc(t.asiair_name)}"></label></div><div class="nlnums"><span><span class="lbl">Subs</span>${step(`data-ts${i}`,t.planned_subs)}</span><span><span class="lbl">Seconds</span>${step(`data-te${i}`,t.sub_s)}</span><span class="note mono">≈ ${t.planned_subs&&t.sub_s?(t.planned_subs*t.sub_s/3600).toFixed(1):'–'} h</span></div>${tfRow(NL,t,i)}
   ${t.done?`<div class="tgrade"><span class="lbl">Done ${nlT(t.done)} · subs you got</span>${step('data-tg'+i,t.got_subs??t.planned_subs)}<span class="lbl">Grade</span><span class="chips">${[1,2,3,4,5].map(v=>chip('data-tr'+i,v,'★'.repeat(v),t.rating===v)).join('')}</span><label style="flex-basis:100%">How it went with ${esc(t.id)}<input data-tn="${i}" value="${esc(t.note||'')}" placeholder="optional, dictate if you like"></label></div>`:`<button data-tdone="${i}">✓ Done with ${esc(t.id)}</button>`}</div>`).join('')||'<p class="note">No target yet.</p>'}
   <button id="nladdt">+ Add the target framed in Plan (${esc($('ftgt').value||'')})</button></div>
  <div class="nlcard"><h3>Calibration plan</h3>${CAL.map(([k,lab])=>`<div class="nlrow"><div><b>${lab}</b></div><div class="chips">${CALM.map(([m,ml])=>chip('data-cm',k+'|'+m,ml,c[k].mode===m)).join('')}${c[k].mode==='new'?step('data-cc'+k,c[k].count):''}</div></div>`).join('')}</div>
@@ -740,6 +766,7 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
   <div class="chips"><button data-k="hiccup">+ Hiccup</button><button data-k="lesson">+ Lesson</button><button data-k="note">+ Note</button><label class="chip filebtn">📷 Photo<input type="file" id="nlphoto" accept="image/*" capture="environment" hidden></label></div>
   <ul class="note nlents">${f.entries.slice().reverse().map(e=>`<li><span class="mono">${nlT(e.t)}</span> <b>${e.kind}</b> ${esc(e.text)}</li>`).join('')}</ul>
   ${f.photos.length?`<p class="note">${f.photos.length} photo${f.photos.length>1?'s':''} attached.</p>`:''}</div>
+ ${f.end&&miss.length?`<div class="nlcard rcwarn"><h3>Still not recorded</h3><p class="note">These will show as “not recorded” in your image records unless you answer now: ${esc(miss.join(', '))}. Scroll up to the rig and Lights cards, or answer here.</p>${rcN.map(([k,lab])=>rcRow(NL,k,lab)).join('')}${p.targets.map((t,i)=>t.filter_confirmed?'':tfRow(NL,t,i)).join('')}</div>`:''}
  ${f.end?`<div class="nlcard"><h3>Wrap-up: the whole night</h3>${p.targets.map((t,i)=>t.done?'':`<div class="nlrow"><div><b>${esc(t.id)}</b> <span class="note">subs you got</span></div>${step('data-tg'+i,t.got_subs??t.planned_subs)}</div>`).join('')}
   ${CAL.filter(([k])=>c[k].mode==='new'||c[k].mode==='later').map(([k,lab])=>`<div class="nlrow"><div><b>${lab}</b> <span class="note">taken?</span></div><div class="chips">${['yes','no','tomorrow'].map(v=>chip('data-cdone',k+'|'+v,v,w.calibration_done[k]===v)).join('')}</div></div>`).join('')}
   <div class="nlrow"><div><b>Whole night</b> <span class="note">overall experience</span></div><div class="chips">${[1,2,3,4,5].map(v=>chip('data-rate',v,'★'.repeat(v),w.rating===v)).join('')}</div></div>
@@ -765,7 +792,13 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
  if($('nlhi')){$('nlhi').onchange=e=>{w.highlight=e.target.value.trim();nlSave()};$('nlles').onchange=e=>{w.lessons=e.target.value.trim();nlSave()}}
  $('nlphoto').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const d=await shrink(fl),id='p'+Date.now();await pPut(id,d);f.photos.push({id,t:nlNow()});f.entries.push({t:nlNow(),kind:'photo',text:'Photo added'});up()}catch(err){$('nlmsg').textContent='Could not save the photo.'}};
  $('nladdt').onclick=()=>{const id=$('ftgt').value;if(id&&!p.targets.some(t=>t.id===id)){const x=nlTarget(id);if(x){p.targets.push(x);up()}}};
- $('nlrig').onclick=()=>{p.rig=nlRig();f.entries.push({t:nlNow(),kind:'note',text:`Rig changed to ${p.rig.scope} + ${p.rig.camera}, ${p.rig.filter}`});up()};
+ $('nlrig').onclick=()=>{const old=p.rig;p.rig=nlRig();for(const [k] of RF)if(k!=='site'&&old[k]!==p.rig[k])NL.confirmed[k]=null;f.entries.push({t:nlNow(),kind:'note',text:`Rig changed to ${p.rig.scope} + ${p.rig.camera}, ${p.rig.filter}`});up()};
+ const cut=s=>[s.slice(0,s.indexOf('|')),s.slice(s.indexOf('|')+1)];
+ b.querySelectorAll('[data-rc]').forEach(el=>el.onclick=()=>{const [k,v]=cut(el.dataset.rc);rcSet(NL,k,v);up()});
+ b.querySelectorAll('[data-rcs]').forEach(el=>el.onchange=()=>{if(el.value){rcSet(NL,el.dataset.rcs,el.value);el.blur();up()}});
+ b.querySelectorAll('[data-tf]').forEach(el=>el.onclick=()=>{const [i,v]=cut(el.dataset.tf);p.targets[+i].filter_confirmed={value:v,t:nlNow()};up()});
+ b.querySelectorAll('[data-tfs]').forEach(el=>el.onchange=()=>{if(el.value){const t=p.targets[+el.dataset.tfs];t.filter_confirmed={value:el.value,t:nlNow()};f.entries.push({t:nlNow(),kind:'note',text:`Filter on ${t.id}: ${el.value}`});el.blur();up()}});
+ if($('rcall'))$('rcall').onclick=()=>{for(const [k] of rcN){const y=rcYes(NL,k);if(y.length===1)rcSet(NL,k,y[0])}up()};
  if($('nlend'))$('nlend').onclick=()=>{f.end=nlNow();up();$('nlbody').scrollIntoView({block:'end'})};
  if($('nlreopen'))$('nlreopen').onclick=()=>{f.end=null;up()};
  $('nlfile').onclick=()=>nlExport(NL);
@@ -776,7 +809,7 @@ function nlPast(){return NLS.length?`<details style="margin-top:14px"><summary>S
 function nlPastWire(){document.querySelectorAll('[data-px]').forEach(el=>el.onclick=()=>nlExport(NLS[+el.dataset.px]));
  document.querySelectorAll('[data-pd]').forEach(el=>{let arm=0;el.onclick=()=>{if(!arm){arm=1;el.textContent='Tap again to delete';return}NLS.splice(+el.dataset.pd,1);nlSave();nlRender(true)}})}
 async function nlExport(l){const name=nlFile(l),msg=t=>{if($('nlmsg'))$('nlmsg').textContent=t};
- const out=JSON.parse(JSON.stringify(l));for(const ph of (out.field.photos||[])){try{ph.jpeg_data_url=await pGet(ph.id)}catch(e){}}
+ const out=JSON.parse(JSON.stringify(l));try{out.record_missing=rcMissing(nlNorm(JSON.parse(JSON.stringify(l))))}catch(e){}for(const ph of (out.field.photos||[])){try{ph.jpeg_data_url=await pGet(ph.id)}catch(e){}}
  const txt=JSON.stringify(out,null,1);
  try{const file=new File([txt],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg(`Shared ${name}. Choose "Save to Files" or AirDrop.`);return}}catch(e){if(e&&e.name==='AbortError'){msg('Cancelled.');return}}

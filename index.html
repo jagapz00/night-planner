@@ -691,7 +691,7 @@ function nlNorm(l){if(!l||!l.plan)return l;const p=l.plan;p.targets=p.targets||[
  l.field.photos.forEach(ph=>{if(ph.kind===undefined)ph.kind=null;if(ph.caption===undefined)ph.caption=''});
  l.wrapup=Object.assign({rating:null,highlight:'',lessons:'',calibration_done:{}},l.wrapup||{});l.wrapup.calibration_done=l.wrapup.calibration_done||{};
  p.targets.forEach(t=>{if(t.got_subs===undefined)t.got_subs=null;if(t.filter_confirmed===undefined)t.filter_confirmed=null});
- l.confirmed=Object.assign({site:null,scope:null,camera:null,filter:null,mount:null,guide:null},l.confirmed||{});l.version=2;return l}
+ l.confirmed=Object.assign({site:null,scope:null,camera:null,filter:null,mount:null,guide:null},l.confirmed||{});l.confirmed_history=l.confirmed_history||[];l.version=2;return l}
 NL=nlNorm(NL);NLS=NLS.map(nlNorm).filter(x=>x&&x.plan);
 const nlSave=()=>{try{localStorage.setItem('np_nl_active',JSON.stringify(NL));localStorage.setItem('np_nl_logs',JSON.stringify(NLS))}catch(e){const m=$('nlmsg');if(m)m.textContent='Storage is full: save the log file now.'}};
 const nlNow=()=>new Date().toISOString();
@@ -723,7 +723,7 @@ const rcOpts=(l,k)=>{const o=k==='site'?SITES.map(x=>x.name):k==='scope'?SCOPES.
 const rcYes=(l,k)=>{const pv=rcPlan(l,k);return k==='filter'&&noFilt(pv)?['No filter','UV/IR cut']:pv?[pv]:[]};
 const rcNeed=l=>RF.filter(([k])=>!(k==='mount'||k==='guide')||l.plan.rig[k]!=null);
 function rcSet(l,k,v){const pv=rcPlan(l,k),o={value:v,t:nlNow(),changed:v!==pv};if(k==='scope'){const sc=SCOPES.find(x=>x[0]===v);o.focal_mm=sc?sc[1]:null}
- l.confirmed[k]=o;if(o.changed)l.field.entries.push({t:nlNow(),kind:'note',text:`${RF.find(x=>x[0]===k)[1]} actually used: ${v} (planned ${pv||'none'})`})}
+ l.confirmed[k]=o;(l.confirmed_history=l.confirmed_history||[]).push({t:o.t,field:k,target:null,value:v});if(o.changed)l.field.entries.push({t:nlNow(),kind:'note',text:`${RF.find(x=>x[0]===k)[1]} actually used: ${v} (planned ${pv||'none'})`})}
 function rcMissing(l){const m=rcNeed(l).filter(([k])=>!l.confirmed[k]).map(([k,lab])=>lab);for(const t of l.plan.targets)if(!t.filter_confirmed)m.push('Filter for '+t.id);return m}
 const rcSel=(attr,opts,cur)=>`<select ${attr} class="rcsel"><option value="">${cur?'Change…':'Something else…'}</option>${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
 function rcRow(l,k,lab){const c=l.confirmed[k];return `<div class="nlrow rc${c?' ok':''}"><div><b>${lab}</b> ${c?`<span class="rcv">✓ ${esc(c.value)}</span>${c.changed?` <span class="note">(planned ${esc(rcPlan(l,k)||'none')})</span>`:''}`:`<span class="rcmiss">not recorded</span> <span class="note">planned: ${esc(rcPlan(l,k)||'none')}</span>`}</div><div class="chips">${c?'':rcYes(l,k).map(v=>chip('data-rc',k+'|'+v,'✓ '+v,false)).join('')}${rcSel(`data-rcs="${k}"`,rcOpts(l,k),c)}</div></div>`}
@@ -738,7 +738,7 @@ function nlStart(){const F=LAST&&LAST.FS;
    forecast:{call:LAST?LAST.call:null,confidence:F?F.conf:null,cloud_pct:F?Math.round(F.cc):null,models:F?Object.fromEntries(F.per.map(p=>[p.nm,Math.round(p.cc)])):null,outlier:F&&F.out?F.out.p.nm:null,nws_pct:F&&F.nw!=null?Math.round(F.nw):null,gust_mph:F?Math.round(F.gu):null,low_f:F?Math.round(F.tp):null,downloaded:F?new Date(F.at).toISOString():null,reasons:LAST?LAST.why:[]}},
   field:{start:nlNow(),end:null,conditions:{},companions:'',entries:[],photos:[]},
   wrapup:{rating:null,highlight:'',lessons:'',calibration_done:{}},
-  confirmed:{site:null,scope:null,camera:null,filter:null,mount:null,guide:null},
+  confirmed:{site:null,scope:null,camera:null,filter:null,mount:null,guide:null},confirmed_history:[],
   actual:null,results:null};
  NL.plan.packing=pkStatus();
  const ft=$('ftgt').value;if(ft){const x=nlTarget(ft);if(x)NL.plan.targets.push(x)}
@@ -805,11 +805,12 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
  b.querySelectorAll('[data-phx]').forEach(el=>{let arm=0;el.onclick=()=>{if(!arm){arm=1;el.textContent='tap again to remove';return}const ph=f.photos.splice(+el.dataset.phx,1)[0];pDel(ph.id);up()}});
  $('nladdt').onclick=()=>{const id=$('ftgt').value;if(id&&!p.targets.some(t=>t.id===id)){const x=nlTarget(id);if(x){p.targets.push(x);up()}}};
  $('nlrig').onclick=()=>{const old=p.rig;p.rig=nlRig();for(const [k] of RF)if(k!=='site'&&old[k]!==p.rig[k])NL.confirmed[k]=null;f.entries.push({t:nlNow(),kind:'note',text:`Rig changed to ${p.rig.scope} + ${p.rig.camera}, ${p.rig.filter}`});up()};
+ const tfSet=(i,v)=>{const t=p.targets[i];t.filter_confirmed={value:v,t:nlNow()};(NL.confirmed_history=NL.confirmed_history||[]).push({t:t.filter_confirmed.t,field:'filter',target:t.id,value:v})};
  const cut=s=>[s.slice(0,s.indexOf('|')),s.slice(s.indexOf('|')+1)];
  b.querySelectorAll('[data-rc]').forEach(el=>el.onclick=()=>{const [k,v]=cut(el.dataset.rc);rcSet(NL,k,v);up()});
  b.querySelectorAll('[data-rcs]').forEach(el=>el.onchange=()=>{if(el.value){rcSet(NL,el.dataset.rcs,el.value);el.blur();up()}});
- b.querySelectorAll('[data-tf]').forEach(el=>el.onclick=()=>{const [i,v]=cut(el.dataset.tf);p.targets[+i].filter_confirmed={value:v,t:nlNow()};up()});
- b.querySelectorAll('[data-tfs]').forEach(el=>el.onchange=()=>{if(el.value){const t=p.targets[+el.dataset.tfs];t.filter_confirmed={value:el.value,t:nlNow()};f.entries.push({t:nlNow(),kind:'note',text:`Filter on ${t.id}: ${el.value}`});el.blur();up()}});
+ b.querySelectorAll('[data-tf]').forEach(el=>el.onclick=()=>{const [i,v]=cut(el.dataset.tf);tfSet(+i,v);up()});
+ b.querySelectorAll('[data-tfs]').forEach(el=>el.onchange=()=>{if(el.value){const t=p.targets[+el.dataset.tfs];tfSet(+el.dataset.tfs,el.value);f.entries.push({t:nlNow(),kind:'note',text:`Filter on ${t.id}: ${el.value}`});el.blur();up()}});
  if($('rcall'))$('rcall').onclick=()=>{for(const [k] of rcN){const y=rcYes(NL,k);if(y.length===1)rcSet(NL,k,y[0])}up()};
  if($('nlend'))$('nlend').onclick=()=>{f.end=nlNow();up();$('nlbody').scrollIntoView({block:'end'})};
  if($('nlreopen'))$('nlreopen').onclick=()=>{f.end=null;up()};

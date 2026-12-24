@@ -154,6 +154,7 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
 .nlrow.rc{flex-wrap:wrap}.rcsel{min-height:52px;max-width:220px}.tfilt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;flex-basis:100%}
 #nlrc.rcopen{border-color:var(--mid)}.rcwarn{border-color:var(--mid)}#nlog .tfilt .chip{min-height:52px}
 :root.red .rcv{color:var(--ink)}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}.ph{border:1px solid var(--line);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:6px}.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;background:var(--bg3)}:root.red .ph img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg) brightness(.45)}.ph img:not([src]){visibility:hidden}.ph .chip{min-height:40px!important;min-width:0!important;padding:4px 8px;font-size:10px!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -687,6 +688,7 @@ function nlNorm(l){if(!l||!l.plan)return l;const p=l.plan;p.targets=p.targets||[
  p.calibration=Object.assign({darks:{mode:'later',count:20},flats:{mode:'later',count:30},bias:{mode:'library',count:30}},p.calibration||{});
  l.field=Object.assign({start:new Date().toISOString(),end:null,conditions:{},companions:'',entries:[],photos:[]},l.field||{});
  for(const k of ['conditions'])l.field[k]=l.field[k]||{};for(const k of ['entries','photos'])l.field[k]=l.field[k]||[];
+ l.field.photos.forEach(ph=>{if(ph.kind===undefined)ph.kind=null;if(ph.caption===undefined)ph.caption=''});
  l.wrapup=Object.assign({rating:null,highlight:'',lessons:'',calibration_done:{}},l.wrapup||{});l.wrapup.calibration_done=l.wrapup.calibration_done||{};
  p.targets.forEach(t=>{if(t.got_subs===undefined)t.got_subs=null;if(t.filter_confirmed===undefined)t.filter_confirmed=null});
  l.confirmed=Object.assign({site:null,scope:null,camera:null,filter:null,mount:null,guide:null},l.confirmed||{});l.version=2;return l}
@@ -699,7 +701,9 @@ const nlFile=l=>`${l.plan.night}_${slug(l.plan.site)}.nightlog.json`;
 // photos live in IndexedDB (too big for localStorage); the log keeps their ids
 const PDB=()=>new Promise((ok,no)=>{try{const r=indexedDB.open('bluedot',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
 const pPut=async(id,data)=>{const db=await PDB();return new Promise((ok,no)=>{const tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(data,id);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})};
+const pDel=async id=>{try{const db=await PDB();db.transaction('photos','readwrite').objectStore('photos').delete(id)}catch(e){}};
 const pGet=async id=>{const db=await PDB();return new Promise(ok=>{const q=db.transaction('photos').objectStore('photos').get(id);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})};
+// re-drawing on a canvas and re-encoding drops all EXIF metadata, including GPS location
 const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.8))};img.onerror=no;img.src=URL.createObjectURL(file)});
 function nlRig(){const sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value];return {scope:sc[0],focal_mm:sc[1],f_ratio:sc[2],camera:cm[0],filter:FILTS[+$('filt').value],mount:SMART.has(sc[0])?null:MOUNTS[+$('mount').value][0],guide:SMART.has(sc[0])?null:GUIDES[+$('guide').value][0],sub_s:+$('sub').value,seeing_arcsec:+$('seeing').value}}
 function nlTarget(id){const r=LAST&&LAST.rows.find(x=>x.t[0]===id),t=T.find(x=>x[0]===id);if(!t)return null;
@@ -707,6 +711,7 @@ function nlTarget(id){const r=LAST&&LAST.rows.find(x=>x.t[0]===id),t=T.find(x=>x
 const CAL=[['darks','Darks'],['flats','Flats'],['bias','Bias / dark flats']];
 const CALM=[['new','New'],['library','Use library'],['none','None'],['later','Later']];
 const COND=[['sky','Sky as you saw it',[['1','1 poor'],['2','2'],['3','3'],['4','4'],['5','5 superb']]],['wind','Wind',[['calm','Calm'],['breezy','Breezy'],['windy','Windy']]],['dew','Dew',[['none','None'],['some','Some'],['heavy','Heavy']]],['cold','Cold',[['mild','Mild'],['cold','Cold'],['brutal','Brutal']]],['moon','Moon glare',[['no','No'],['some','Some'],['strong','Strong']]]];
+const PHK=[['rig','Rig'],['surroundings','Surroundings'],['other','Other']];
 const QEV=['Guiding lost','Clouds came in','Clouds cleared','Refocused','Meridian flip OK','Meridian flip failed','Dew on optics','Battery / power','Wi-Fi dropped','Plate solve failed'];
 // ---- what was really used (the image files don't record site, scope or filter). null = not recorded, never "none".
 const RF=[['site','Site'],['scope','Telescope'],['camera','Camera'],['filter','Filter'],['mount','Mount'],['guide','Guiding']];
@@ -763,9 +768,12 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
   <label>Who was there<input id="nlcomp" value="${esc(f.companions||'')}" placeholder="optional"></label></div>
  <div class="nlcard"><h3>What happened</h3><div class="chips">${QEV.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
   <label style="margin-top:10px">Note (tap the keyboard's microphone to dictate)<textarea id="nltext" rows="2" placeholder="e.g. lost guiding behind the maple at 11:40"></textarea></label>
-  <div class="chips"><button data-k="hiccup">+ Hiccup</button><button data-k="lesson">+ Lesson</button><button data-k="note">+ Note</button><label class="chip filebtn">📷 Photo<input type="file" id="nlphoto" accept="image/*" capture="environment" hidden></label></div>
+  <div class="chips"><button data-k="hiccup">+ Hiccup</button><button data-k="lesson">+ Lesson</button><button data-k="note">+ Note</button></div>
   <ul class="note nlents">${f.entries.slice().reverse().map(e=>`<li><span class="mono">${nlT(e.t)}</span> <b>${e.kind}</b> ${esc(e.text)}</li>`).join('')}</ul>
-  ${f.photos.length?`<p class="note">${f.photos.length} photo${f.photos.length>1?'s':''} attached.</p>`:''}</div>
+</div>
+ <div class="nlcard"><h3>Photos <span class="note" style="float:right;text-transform:none;letter-spacing:0">optional</span></h3><p class="note">Your rig and the place, for the story of the night. Location data is removed when a photo is saved.</p>
+  <div class="chips">${PHK.map(([k,lab])=>`<label class="chip filebtn">📷 ${lab}<input type="file" data-ph="${k}" accept="image/*" hidden></label>`).join('')}</div>
+  <div class="phgrid">${f.photos.map((ph,i)=>`<div class="ph"><img data-phimg="${esc(ph.id)}" alt=""><div class="chips">${PHK.map(([k,lab])=>chip('data-phk',i+'|'+k,lab,ph.kind===k)).join('')}</div><input data-phc="${i}" value="${esc(ph.caption||'')}" placeholder="caption, optional"><button data-phx="${i}" class="lnk">remove</button></div>`).join('')}</div></div>
  ${f.end&&miss.length?`<div class="nlcard rcwarn"><h3>Still not recorded</h3><p class="note">These will show as “not recorded” in your image records unless you answer now: ${esc(miss.join(', '))}. Scroll up to the rig and Lights cards, or answer here.</p>${rcN.map(([k,lab])=>rcRow(NL,k,lab)).join('')}${p.targets.map((t,i)=>t.filter_confirmed?'':tfRow(NL,t,i)).join('')}</div>`:''}
  ${f.end?`<div class="nlcard"><h3>Wrap-up: the whole night</h3>${p.targets.map((t,i)=>t.done?'':`<div class="nlrow"><div><b>${esc(t.id)}</b> <span class="note">subs you got</span></div>${step('data-tg'+i,t.got_subs??t.planned_subs)}</div>`).join('')}
   ${CAL.filter(([k])=>c[k].mode==='new'||c[k].mode==='later').map(([k,lab])=>`<div class="nlrow"><div><b>${lab}</b> <span class="note">taken?</span></div><div class="chips">${['yes','no','tomorrow'].map(v=>chip('data-cdone',k+'|'+v,v,w.calibration_done[k]===v)).join('')}</div></div>`).join('')}
@@ -790,7 +798,11 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
  b.querySelectorAll('[data-rate]').forEach(el=>el.onclick=()=>{w.rating=+el.dataset.rate;up()});
  $('nlcomp').onchange=e=>{f.companions=e.target.value.trim();nlSave()};
  if($('nlhi')){$('nlhi').onchange=e=>{w.highlight=e.target.value.trim();nlSave()};$('nlles').onchange=e=>{w.lessons=e.target.value.trim();nlSave()}}
- $('nlphoto').onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const d=await shrink(fl),id='p'+Date.now();await pPut(id,d);f.photos.push({id,t:nlNow()});f.entries.push({t:nlNow(),kind:'photo',text:'Photo added'});up()}catch(err){$('nlmsg').textContent='Could not save the photo.'}};
+ b.querySelectorAll('[data-ph]').forEach(el=>el.onchange=async e=>{const fl=e.target.files[0];if(!fl)return;try{const d=await shrink(fl),id='p'+Date.now();await pPut(id,d);const k=el.dataset.ph;f.photos.push({id,t:nlNow(),kind:k,caption:''});f.entries.push({t:nlNow(),kind:'photo',text:'Photo: '+PHK.find(x=>x[0]===k)[1].toLowerCase()});up()}catch(err){$('nlmsg').textContent='Could not save the photo.'}});
+ b.querySelectorAll('[data-phimg]').forEach(async im=>{try{const d=await pGet(im.dataset.phimg);if(d)im.src=d}catch(e){}});
+ b.querySelectorAll('[data-phk]').forEach(el=>el.onclick=()=>{const [i,k]=el.dataset.phk.split('|');f.photos[+i].kind=k;up()});
+ b.querySelectorAll('[data-phc]').forEach(el=>el.onchange=()=>{f.photos[+el.dataset.phc].caption=el.value.trim();nlSave()});
+ b.querySelectorAll('[data-phx]').forEach(el=>{let arm=0;el.onclick=()=>{if(!arm){arm=1;el.textContent='tap again to remove';return}const ph=f.photos.splice(+el.dataset.phx,1)[0];pDel(ph.id);up()}});
  $('nladdt').onclick=()=>{const id=$('ftgt').value;if(id&&!p.targets.some(t=>t.id===id)){const x=nlTarget(id);if(x){p.targets.push(x);up()}}};
  $('nlrig').onclick=()=>{const old=p.rig;p.rig=nlRig();for(const [k] of RF)if(k!=='site'&&old[k]!==p.rig[k])NL.confirmed[k]=null;f.entries.push({t:nlNow(),kind:'note',text:`Rig changed to ${p.rig.scope} + ${p.rig.camera}, ${p.rig.filter}`});up()};
  const cut=s=>[s.slice(0,s.indexOf('|')),s.slice(s.indexOf('|')+1)];

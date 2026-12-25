@@ -155,6 +155,8 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
 #nlrc.rcopen{border-color:var(--mid)}.rcwarn{border-color:var(--mid)}#nlog .tfilt .chip{min-height:52px}
 :root.red .rcv{color:var(--ink)}
 .phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}.ph{border:1px solid var(--line);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:6px}.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;background:var(--bg3)}:root.red .ph img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg) brightness(.45)}.ph img:not([src]){visibility:hidden}.ph .chip{min-height:40px!important;min-width:0!important;padding:4px 8px;font-size:10px!important}
+.conspre{white-space:pre-wrap;font-size:14px;line-height:1.5;margin:8px 0;max-height:420px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg2)}
+.consadv{margin-top:10px}#conspaste{margin-top:8px}#conspaste textarea{width:100%;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:8px;font:14px 'IBM Plex Sans',sans-serif}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -174,7 +176,7 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
     <div><div class="call" id="call">…</div>
     <div class="conf" id="conf"></div></div>
     <div><div class="rigalert" id="rigalert" style="margin:0 0 10px"></div>
-    <ul class="why" id="why"><li>Working out the sky…</li></ul><p class="note pkline" id="pkline"></p></div>
+    <ul class="why" id="why"><li>Working out the sky…</li></ul><p class="note pkline" id="pkline"></p><div id="consbox"></div></div>
   </div>
   <div class="facts" id="facts"></div>
   <div class="tl">
@@ -204,6 +206,7 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
   </div>
   <div id="pbox" hidden style="margin-top:10px"><textarea id="ptext" rows="6" style="width:100%;font:13px monospace;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="Paste your profile JSON here"></textarea><button id="papply">Use this profile</button></div>
   <p class="note" id="pmsg"></p>
+  <div class="ctl"><label style="flex:1">Your consultant page link (private, kept on this device and in your profile file)<input id="curl" placeholder="https://claude.ai/…"></label><button id="cursave" style="align-self:end">Save link</button></div>
   <details><summary>Sites</summary>
     <ul class="note" id="slist"></ul>
     <div class="rig">
@@ -568,7 +571,7 @@ function render(){try{panelSum()}catch(e){}
   else if(mc>L.cno){worse('NO-GO');why.push(`You entered about ${mc}% cloud (your NO-GO limit is ${L.cno}%).`)}
   else if(mc>L.cgo){worse('MARGINAL');why.push(`You entered about ${mc}% cloud, between your limits.`)}
   else why.push(`You entered about ${mc}% cloud.`)}
- $('call').textContent=call;$('call').className='call '+call;LAST={rows,call,FS,N,st,why:why.slice()};try{nlRender(false)}catch(e){}try{pkRender()}catch(e){console.error(e)}
+ $('call').textContent=call;$('call').className='call '+call;LAST={rows,call,FS,N,st,why:why.slice()};try{nlRender(false)}catch(e){}try{pkRender()}catch(e){console.error(e)}try{consRender()}catch(e){console.error(e)}
  $('why').innerHTML=why.map(w=>`<li>${esc(w)}</li>`).join('');
  {const ce=$('conf');ce.className='conf'+(FS?' '+FS.conf.toUpperCase():'');ce.textContent=FS?`Forecast confidence: ${FS.conf.toUpperCase()}`:(N.dark.length?'Forecast confidence: no live forecast':'');
   $('mcloud').closest('.ctl').style.display=FS?'none':''}
@@ -635,10 +638,12 @@ function render(){try{panelSum()}catch(e){}
 
 // ---- My setup: profile load/save, sites, gear
 {const cur0=()=>PROF?JSON.parse(JSON.stringify(PROF)):{version:1,sites:[],history:{},darks:[]};
- const cur=()=>{const o=cur0();try{const k=JSON.parse(localStorage.getItem('np_pack')||'null');if(k){delete k.chk;o.pack=k}}catch(e){}return o};
+ $('curl').value=(()=>{try{return localStorage.getItem('np_consult_url')||(PROF&&PROF.consultant_url)||''}catch(e){return ''}})();
+ $('cursave').onclick=()=>{const v=$('curl').value.trim();if(v&&!/^https:\/\//.test(v)){$('pmsg').textContent='The link must start with https://';return}try{if(v)localStorage.setItem('np_consult_url',v);else localStorage.removeItem('np_consult_url')}catch(e){}$('pmsg').textContent=v?'Consultant link saved.':'Consultant link removed.';try{render()}catch(e){}};
+ const cur=()=>{const o=cur0();try{const u=localStorage.getItem('np_consult_url');if(u)o.consultant_url=u}catch(e){}try{const k=JSON.parse(localStorage.getItem('np_pack')||'null');if(k){delete k.chk;o.pack=k}}catch(e){}return o};
  const store=(o,msg)=>{try{localStorage.setItem('np_profile',JSON.stringify(o));$('pmsg').textContent=msg+' Reloading\u2026';setTimeout(()=>location.reload(),600)}catch(e){$('pmsg').textContent='Could not save in this browser.'}};
  const valid=o=>o&&typeof o==='object'&&(!o.sites||Array.isArray(o.sites));
- const load=txt=>{try{const o=JSON.parse(txt);if(!valid(o))throw 0;if(o.pack&&typeof o.pack==='object'){try{const k=JSON.parse(localStorage.getItem('np_pack')||'null')||{};localStorage.setItem('np_pack',JSON.stringify(Object.assign(k,o.pack)))}catch(e){}}store(o,'Profile loaded.')}catch(e){$('pmsg').textContent='That doesn\u2019t look like a planner profile file.'}};
+ const load=txt=>{try{const o=JSON.parse(txt);if(!valid(o))throw 0;if(o.pack&&typeof o.pack==='object'){try{const k=JSON.parse(localStorage.getItem('np_pack')||'null')||{};localStorage.setItem('np_pack',JSON.stringify(Object.assign(k,o.pack)))}catch(e){}}if(typeof o.consultant_url==='string'&&/^https:\/\//.test(o.consultant_url)){try{localStorage.setItem('np_consult_url',o.consultant_url)}catch(e){}}store(o,'Profile loaded.')}catch(e){$('pmsg').textContent='That doesn\u2019t look like a planner profile file.'}};
  $('pstat').textContent=PROF?`Profile: ${PROF.name||'yours'}. ${(PROF.sites||[]).length} site(s), ${SCOPES.length} scope(s), ${CAMS.length-SMARTCAMS.size} camera(s). Stored only in this browser.`:'No profile yet: showing the full gear library and an example site. Add your sites and gear below, or load your profile file.';
  $('pfile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(load)};
  $('ppaste').onclick=()=>{$('pbox').hidden=!$('pbox').hidden};
@@ -740,7 +745,7 @@ function nlStart(){const F=LAST&&LAST.FS;
   wrapup:{rating:null,highlight:'',lessons:'',calibration_done:{}},
   confirmed:{site:null,scope:null,camera:null,filter:null,mount:null,guide:null},confirmed_history:[],
   actual:null,results:null};
- NL.plan.packing=pkStatus();
+ NL.plan.packing=pkStatus();NL.plan.consult=CONS[pkKey()]||null;
  const ft=$('ftgt').value;if(ft){const x=nlTarget(ft);if(x)NL.plan.targets.push(x)}
  nlSave();nlRender(true)}
 const chip=(attr,val,label,on)=>`<button class="chip${on?' on':''}" ${attr}="${esc(val)}">${esc(label)}</button>`;
@@ -943,6 +948,46 @@ function pkRender(){const b=$('pkbody');if(!b)return;if(b.contains(document.acti
 function pkStatus(){try{const c=pkCtx(),I=pkItems(c),P=pkPower(c),ck=PK.chk[pkKey()]||{},need=I.filter(x=>ck[x.k]!=='na');
  return {ready:need.filter(x=>ck[x.k]==='ok').length,total:need.length,missing:need.filter(x=>ck[x.k]!=='ok').map(x=>x.t),
   power:P.smart?null:{status:P.st,need_wh:P.need!=null?Math.round(P.need):null,usable_wh:Math.round(P.use),cold_derate:P.cold<1}}}catch(e){return null}}
+// ---- Consultant hand-off: the planner does the math and packs tonight's numbers; a separate Claude page gives the advice.
+// Only town-level location (1 decimal) leaves the planner. The advice comes back by paste and is kept with the night.
+let CONS={};try{CONS=JSON.parse(localStorage.getItem('np_consult')||'{}')||{}}catch(e){}
+const consSave=()=>{try{localStorage.setItem('np_consult',JSON.stringify(CONS))}catch(e){}};
+const consUrl=()=>{let u='';try{u=localStorage.getItem('np_consult_url')||(PROF&&PROF.consultant_url)||''}catch(e){}return /^https:\/\//.test(u)?u:''};
+function cBrief(){const st=site(),L=lim(),N=LAST&&LAST.N,F=LAST&&LAST.FS,sc=SCOPES[+$('scope').value],cm=CAMS[+$('cam').value],r1=x=>x==null||!isFinite(x)?null:Math.round(x),iso=t=>t?new Date(t).toISOString():null;
+ const fw=cm[1]*3438/sc[1],fh=cm[2]*3438/sc[1];
+ const good=LAST?LAST.rows.filter(r=>!r.hide).slice(0,15):[];
+ const tg=r=>{const h=HIST[r.t[0]];return {id:r.t[0],name:r.t[1],type:TYPE[r.t[5]],size_arcmin:r.t[4],window:r.w0?[iso(r.w0),iso(r.w1)]:null,window_local:r.w0?fmt(r.w0)+' to '+fmt(r.w1):null,max_alt_deg:r1(r.mx),hours_above_limit:+r.hrs.toFixed(1),moon_free_hours:+r.mfh.toFixed(1),moon_sep_deg:r1(r.ms),meridian_flip_local:r.tr?fmt(r.tr):null,frame_fit:r.fl[0],fills_frame_pct:Math.round(r.fr*100),subs_possible:r.subs,your_hours_so_far:h?Object.fromEntries(Object.entries(h).map(([k,v])=>[k,+(+v).toFixed(1)])):null}};
+ const logs=[NL,...NLS].filter(l=>l&&l.plan);const lessons=[];
+ for(const l of logs){for(const e of (l.field&&l.field.entries)||[])if(e.kind==='lesson'||e.kind==='hiccup')lessons.push(`${l.plan.night}: ${e.kind}: ${e.text}`);if(l.wrapup&&l.wrapup.lessons)lessons.push(`${l.plan.night}: lesson: ${l.wrapup.lessons}`)}
+ const ft=$('ftgt').value,fr=LAST&&LAST.rows.find(r=>r.t[0]===ft);
+ return {format:'bluedot-brief',version:1,made:new Date().toISOString(),
+  note:'Computed by the Blue Dot planner. Darkness, altitudes, Moon and cloud numbers are already worked out; use them as given.',
+  night:$('date').value,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,
+  site:{name:st.name,lat:+(+st.lat).toFixed(1),lon:+(+st.lon).toFixed(1),bortle:st.bortle??null,min_altitude_deg:L.minalt},
+  darkness:N&&N.dark.length?{local:fmt(N.dark0)+' to '+fmt(N.dark1),start:iso(N.dark0),end:iso(N.dark1),hours:+(N.dark.length*5/60).toFixed(1)}:null,
+  moon:N?{illumination_pct:Math.round(N.illum*100),waxing:N.wax}:null,
+  verdict:LAST?{call:LAST.call,reasons:LAST.why}:null,
+  forecast:F?{confidence:F.conf,cloud_pct_weighted:r1(F.cc),models_cloud_pct:Object.fromEntries(F.per.map(p=>[p.nm,r1(p.cc)])),outlier:F.out?F.out.p.nm:null,nws_sky_cover_pct:r1(F.nw),low_cloud_pct:r1(F.lo),mid_cloud_pct:r1(F.mi),high_cloud_pct:r1(F.hi),max_gust_mph:r1(F.gu),precip_chance_pct:F.pp>=0?F.pp:null,low_f:r1(F.tp),wind_chill_f:r1(F.wc),min_temp_dewpoint_spread_f:r1(F.sp),hours_ahead:r1(F.lead),downloaded:iso(F.at),covers_dark_pct:Math.round(F.cover*100)}:{none:'No live forecast loaded for this site and night.',manual_cloud_pct:S.mc?.[mkey()]??null},
+  your_limits:{go_max_cloud_pct:L.cgo,nogo_above_cloud_pct:L.cno,max_gust_mph:L.gust,max_rain_pct:L.rain,cold_f:L.cold},
+  rig_selected:{...nlRig(),filter_kind:FK(+$('filt').value),filter_size:FSZ(+$('filt').value),mount_payload_lb:SMART.has(sc[0])?null:MOUNTS[+$('mount').value][1],scope_weight_lb:WEIGHT[sc[0]]??null,pixel_um:cm[3],mono:!!cm[4],fov_arcmin:[r1(fw),r1(fh)],image_scale_arcsec_px:+(206.265*cm[3]/sc[1]).toFixed(2),seeing_entered_arcsec:+$('seeing').value},
+  rig_check:($('rigchk').innerText||'').split('\n').map(x=>x.trim()).filter(Boolean),
+  framed_target:fr?tg(fr):ft||null,
+  best_targets_tonight:good.map(tg),
+  not_up_or_poor_fit_count:LAST?LAST.rows.filter(r=>r.hide).length:null,
+  gear_owned:{scopes:SC0.map(x=>({name:x[0],focal_mm:x[1],f_ratio:x[2],smart:!!x[4]})),cameras:CAMS.filter((c,i)=>!SMARTCAMS.has(i)).map(c=>({name:c[0],pixel_um:c[3],mono:!!c[4]})),filters:FILT.map(f=>({name:f[0],kind:f[1],size:f[2]})),mounts:MOUNTS.map(m=>({name:m[0],payload_lb:m[1]})),guide:GUIDES.map(g=>g[0])},
+  packing:pkStatus(),
+  lessons_from_logs:lessons.slice(-15),
+  recent_nights:NLS.slice(0,5).map(l=>({night:l.plan.night,site:l.plan.site,targets:l.plan.targets.map(t=>t.id),rating:l.wrapup&&l.wrapup.rating,highlight:l.wrapup&&l.wrapup.highlight||''}))}}
+function consRender(){const b=$('consbox');if(!b)return;if(b.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;const k=pkKey(),a=CONS[k],u=consUrl();
+ b.innerHTML=`<div class="ctl" style="margin-top:10px"><button id="consask" class="primary">Ask your consultant</button>${u?`<a id="consopen" href="${esc(u)}" target="_blank" rel="noopener" class="pill" style="display:inline-flex;align-items:center;min-height:44px">Open consultant ›</a>`:''}<span class="note" id="consmsg"></span></div>
+ ${a?`<details class="consadv"><summary>Consultant advice for this night <span class="note">(${esc(new Date(a.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))})</span></summary><div class="conspre">${esc(a.text)}</div><div class="ctl"><button id="consedit">Replace</button><button id="consdel">Remove</button></div></details>`:''}
+ <div id="conspaste" ${a?'hidden':''}><label>Paste the advice here to keep it with this night<textarea id="constext" rows="3" placeholder="Copy advice in the consultant, then paste"></textarea></label><button id="conskeep">Keep with this night</button></div>`;
+ $('consask').onclick=async()=>{const txt=JSON.stringify(cBrief());let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){try{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}}
+  $('consmsg').textContent=ok?(u?'Tonight’s numbers are copied. Open the consultant and paste.':'Tonight’s numbers are copied. Open your consultant page and paste. (Add its link in Setup to get a button here.)'):'Copying was blocked here.'};
+ $('conskeep').onclick=()=>{const v=$('constext').value.trim();if(!v)return;CONS[k]={text:v,t:new Date().toISOString()};consSave();if(NL&&!NL.field.end&&NL.plan.night===$('date').value){NL.plan.consult=CONS[k];nlSave()}consRender()};
+ if($('consedit'))$('consedit').onclick=()=>{$('conspaste').hidden=false;$('constext').value=a.text;$('constext').focus()};
+ if($('consdel')){let arm=0;$('consdel').onclick=e=>{if(!arm){arm=1;e.target.textContent='Tap again to remove';return}delete CONS[k];consSave();consRender()}}}
 syncSee();loadLim();render();fetchFC(false);
 if(!location.hash)history.replaceState(null,'',PROF?'#plan':'#setup');route();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});

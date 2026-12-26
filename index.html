@@ -157,14 +157,26 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
 .phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}.ph{border:1px solid var(--line);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:6px}.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;background:var(--bg3)}:root.red .ph img{filter:grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg) brightness(.45)}.ph img:not([src]){visibility:hidden}.ph .chip{min-height:40px!important;min-width:0!important;padding:4px 8px;font-size:10px!important}
 .conspre{white-space:pre-wrap;font-size:14px;line-height:1.5;margin:8px 0;max-height:420px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--bg2)}
 .consadv{margin-top:10px}#conspaste{margin-top:8px}#conspaste textarea{width:100%;color:var(--ink);background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:8px;font:14px 'IBM Plex Sans',sans-serif}
+.tabs a i{font-style:normal;font-size:10px;color:var(--acc);margin-right:6px;letter-spacing:0}
+.brand .tabred{margin-left:auto;white-space:nowrap}
+.howto{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px}.howto ol{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;padding-left:0;list-style-position:inside}.howto button{min-height:36px}
+.nextbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.nextbar:empty{display:none}
+.nx{display:flex;flex-direction:column;gap:2px;padding:12px 18px;min-height:60px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);background:var(--bg2);text-align:left;cursor:pointer;font:inherit}.nx span{font:500 10px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}.nx b{font:600 17px 'Space Grotesk',sans-serif}.nx small{color:var(--mut);font-size:13px}.nx.primary{border-color:var(--acc)}
+ol.flow{margin:10px 0;padding-left:22px}ol.flow li{margin:10px 0}ol.flow li.done::marker{color:var(--go)}
+#consult a:not(.btn),#logs a,.howlog a{color:var(--acc)}
+a.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:6px;text-decoration:none;font:500 13px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--acc);color:var(--ink);background:rgba(var(--glow),.16)}
+.howlog{border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:10px;background:var(--bg)}.howlog ol{margin:6px 0;padding-left:20px}
+ul.lglist{list-style:none;padding:0;margin:12px 0 0}ul.lglist li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}ul.lglist li.unsaved{border-left:3px solid var(--mid);padding-left:10px}#logs button{min-height:48px}
+@media(max-width:600px){.tabs a i{display:none}.brand .tabred{font-size:10px;padding:6px 8px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><img src="logo.svg?v=2" alt=""><div><b>Blue Dot Dark Sky Planner</b><small>A field guide for deep-sky nights</small></div></div>
-  <nav class="tabs" role="tablist"><a href="#plan" data-tab="plan">Plan</a><a href="#pack" data-tab="pack">Pack</a><a href="#night" data-tab="night">Night<span id="livedot"></span></a><a href="#setup" data-tab="setup">Setup</a><button id="red" aria-pressed="false" class="tabred">Dark Mode - Red</button></nav>
+  <div class="brand"><img src="logo.svg?v=2" alt=""><div><b>Blue Dot Dark Sky Planner</b><small>A field guide for deep-sky nights</small></div><button id="red" aria-pressed="false" class="tabred">Dark Mode - Red</button></div>
+  <nav class="tabs" role="tablist"><a href="#plan" data-tab="plan"><i>1</i>Plan</a><a href="#consult" data-tab="consult"><i>2</i>Consult</a><a href="#pack" data-tab="pack"><i>3</i>Pack</a><a href="#night" data-tab="night"><i>4</i>Night<span id="livedot"></span></a><a href="#logs" data-tab="logs"><i>5</i>Logs<span id="logdot"></span></a><a href="#setup" data-tab="setup">Setup</a></nav>
   <div data-view="plan">
+  <div id="howto" class="howto" hidden></div>
   <div class="top">
     <h1 id="ttl">Tonight's plan</h1>
     <div class="ctl">
@@ -176,7 +188,7 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
     <div><div class="call" id="call">…</div>
     <div class="conf" id="conf"></div></div>
     <div><div class="rigalert" id="rigalert" style="margin:0 0 10px"></div>
-    <ul class="why" id="why"><li>Working out the sky…</li></ul><p class="note pkline" id="pkline"></p><div id="consbox"></div></div>
+    <ul class="why" id="why"><li>Working out the sky…</li></ul><p class="note pkline" id="pkline"></p><p class="note pkline" id="consline"></p></div>
   </div>
   <div class="facts" id="facts"></div>
   <div class="tl">
@@ -192,11 +204,17 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
 </div></header>
 
 <main class="wrap">
+<section class="panel" id="consult" data-view="consult"><h2>Ask the consultant</h2><span class="note">optional · a Claude expert reviews tonight’s plan</span>
+  <div id="consbox"></div><div class="nextbar" id="nx-consult"></div>
+</section>
 <section class="panel" id="pack" data-view="pack"><h2>Pack for tonight</h2><span class="note" id="pksum"></span>
-  <div id="pkbody"></div>
+  <div id="pkbody"></div><div class="nextbar" id="nx-pack"></div>
 </section>
 <section class="panel" id="nlog" data-view="night"><h2>Night log</h2><span class="note" id="nlsum"></span>
   <div id="nlbody"></div>
+</section>
+<section class="panel" id="logs" data-view="logs"><h2>Night logs</h2><span class="note" id="lgsum"></span>
+  <div id="lgbody"></div>
 </section>
 <section class="panel" id="setup" data-view="setup"><h2>My setup</h2><span class="note" id="setsum"></span>
   <p class="note" id="pstat"></p>
@@ -265,7 +283,7 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
     <label>Filter<select id="filt"></select></label>
     <label>Sub length (s)<input type="number" id="sub" min="10" max="900" step="10" value="180"></label>
     <label>Mount<select id="mount"></select></label>
-    <label>Guide scope<select id="guide"></select></label>
+    <label>Guiding<select id="guide"></select></label>
     <label>Seeing tonight<select id="seeing"><option value="1.5">Excellent (~1.5″)</option><option value="2.5">Good (~2.5″)</option><option value="3.5">Average (~3.5″)</option><option value="5">Poor (~5″)</option></select></label>
   </div>
   <p class="note" id="fov"></p>
@@ -283,6 +301,7 @@ button.lnk{background:none;border:0;color:var(--acc);padding:0 4px;min-height:0;
   <div id="hidn" style="margin-top:10px"></div>
   </details>
 </section>
+<section data-view="plan" class="nextbar" id="nx-plan"></section>
 
 </main>
 
@@ -309,7 +328,9 @@ const P=PROF||{};
 let SITES=(P.sites&&P.sites.length?P.sites:[{id:'demo',name:'Example site (add yours in My setup)',lat:40.71,lon:-74.0,minalt:30,bortle:8}]).map(x=>({...x,lat:+(+x.lat).toFixed(2),lon:+(+x.lon).toFixed(2)}));
 const pick=(lib,mine)=>mine&&mine.length?mine:lib;
 const SC0=pick(LIB.scopes,P.scopes),CM0=pick(LIB.cams,P.cams);
-const MOUNTS=pick(LIB.mounts,P.mounts),GUIDES=pick(LIB.guides,P.guides),FILT=pick(LIB.filters,P.filters);
+// guiding: the owner's guide scopes plus two deliberate answers. -1 = guide sensor inside the camera (ZWO ASI2600MC/MM Air and Duo), -2 = no guiding
+const MOUNTS=pick(LIB.mounts,P.mounts),GUIDES=[...pick(LIB.guides,P.guides),['Camera’s built-in guide sensor',-1],['No guiding (unguided)',-2]],FILT=pick(LIB.filters,P.filters);
+const GBI=GUIDES.length-2,GNO=GUIDES.length-1,camGuide=n=>/2600m[cm][\s-]*(air|duo)\b/i.test(n||'');
 if(!FILT.some(f=>f[1]==='none'))FILT.unshift(['None / UV-IR cut','none','2']);
 const SCOPES=SC0.map(x=>[x[0],x[1],x[2]]),WEIGHT={},SMART=new Set(),SMARTCAM={},SMARTCAMS=new Set();
 SC0.forEach(x=>{if(x[3])WEIGHT[x[0]]=x[3]});
@@ -498,6 +519,9 @@ function render(){try{panelSum()}catch(e){}
   else out.push(['note',`No weight on file for the ${sc[0]}, so the payload check is skipped.`]);
   const gr=sc[1]/gd[1];
   if(SS){}
+  else if(gd[1]===-1)out.push(['good',`Guiding with the camera’s built-in guide sensor, through the main scope: no guide scope to bring and no guide ratio to worry about. ZWO notes guide stars can look slightly distorted near the edge of an APS-C image circle.`]);
+  else if(gd[1]===-2)out.push(['note',`No guiding: keep subs short enough that stars stay round on this ${sc[1]} mm focal length. How short depends on your mount; check the first few frames.`]);
+  else if(gd[1]===0)out.push(['good','Off-axis guider: guides through the main scope, so there is no guide ratio to worry about.']);
   else if(gr>8)out.push(['warn',`Guide ratio ${gr.toFixed(1)}:1 (imaging ${sc[1]} mm vs guide ${gd[1]} mm). With a long focal length and a small guide scope, guiding errors show up as elongated stars. An off-axis guider or the longer guide scope is the safer choice.`,'Guide scope too short for this focal length']);
   else out.push(['good',`Guide ratio ${gr.toFixed(1)}:1 is fine for this focal length.`]);
   {const t=T.find(x=>x[0]===$('ftgt').value)||T[0];if(FK(fi)==='nb'&&BROAD.includes(t[5]))out.push(['bad',`${FILTS[fi]} passes only narrow emission lines such as hydrogen-alpha. ${t[0]} is a ${TYPE[t[5]].toLowerCase()} that shines mainly by starlight${t[5]==='R'?' reflected off dust':''}, so the filter would block most of its light. Use no filter or a UV/IR cut instead. (Advanced exception: some imagers add a separate Ha layer to galaxies like M33 or M101 to boost their red star-forming regions.)`,'Wrong filter for this target']);
@@ -571,7 +595,7 @@ function render(){try{panelSum()}catch(e){}
   else if(mc>L.cno){worse('NO-GO');why.push(`You entered about ${mc}% cloud (your NO-GO limit is ${L.cno}%).`)}
   else if(mc>L.cgo){worse('MARGINAL');why.push(`You entered about ${mc}% cloud, between your limits.`)}
   else why.push(`You entered about ${mc}% cloud.`)}
- $('call').textContent=call;$('call').className='call '+call;LAST={rows,call,FS,N,st,why:why.slice()};try{nlRender(false)}catch(e){}try{pkRender()}catch(e){console.error(e)}try{consRender()}catch(e){console.error(e)}
+ $('call').textContent=call;$('call').className='call '+call;LAST={rows,call,FS,N,st,why:why.slice()};try{nlRender(false)}catch(e){}try{pkRender()}catch(e){console.error(e)}try{consRender()}catch(e){console.error(e)}try{lgRender();navRender()}catch(e){console.error(e)}
  $('why').innerHTML=why.map(w=>`<li>${esc(w)}</li>`).join('');
  {const ce=$('conf');ce.className='conf'+(FS?' '+FS.conf.toUpperCase():'');ce.textContent=FS?`Forecast confidence: ${FS.conf.toUpperCase()}`:(N.dark.length?'Forecast confidence: no live forecast':'');
   $('mcloud').closest('.ctl').style.display=FS?'none':''}
@@ -674,8 +698,9 @@ function render(){try{panelSum()}catch(e){}
 
 // ---- events
 const isSee=()=>SMART.has(SCOPES[+$('scope').value][0]);
-function syncSee(){const ss=isSee();const sn=SCOPES[+$('scope').value][0];if(ss)$('cam').value=SMARTCAM[sn];else if(SMARTCAMS.has(+$('cam').value)){$('cam').value=0;if(+$('sub').value<60)$('sub').value=180}$('cam').disabled=ss;$('mount').disabled=ss;$('guide').disabled=ss;if(ss&&+$('sub').value>30)$('sub').value=10;if(ss&&FSZ(+$('filt').value)!=='built-in'&&FK(+$('filt').value)!=='none')$('filt').value=0;if(!ss&&FSZ(+$('filt').value)==='built-in')$('filt').value=0}
+function syncSee(){{const ok=camGuide(CAMS[+$('cam').value][0]),o=$('guide').options[GBI];if(o){o.disabled=!ok;o.textContent=ok?'Camera’s built-in guide sensor':'Camera’s built-in guide sensor (not on this camera)'}if(!ok&&+$('guide').value===GBI)$('guide').value=0}const ss=isSee();const sn=SCOPES[+$('scope').value][0];if(ss)$('cam').value=SMARTCAM[sn];else if(SMARTCAMS.has(+$('cam').value)){$('cam').value=0;if(+$('sub').value<60)$('sub').value=180}$('cam').disabled=ss;$('mount').disabled=ss;$('guide').disabled=ss;if(ss&&+$('sub').value>30)$('sub').value=10;if(ss&&FSZ(+$('filt').value)!=='built-in'&&FK(+$('filt').value)!=='none')$('filt').value=0;if(!ss&&FSZ(+$('filt').value)==='built-in')$('filt').value=0}
 const persist=()=>{syncSee();S.site=+$('site').value;S.scope=+$('scope').value;S.cam=+$('cam').value;S.filt=+$('filt').value;S.sub=+$('sub').value;S.mount=+$('mount').value;S.guide=+$('guide').value;S.seeing=$('seeing').value;save();render()};
+$('cam').addEventListener('change',()=>{if(camGuide(CAMS[+$('cam').value][0])&&GUIDES[+$('guide').value][1]>0)$('guide').value=GBI});
 ['scope','cam','filt','sub','date','mount','guide','seeing'].forEach(id=>$(id).addEventListener('change',persist));
 $('ftgt').addEventListener('change',()=>{S.ftgt=$('ftgt').value;save();render()});
 $('site').addEventListener('change',()=>{persist();loadLim();fetchFC(false)});
@@ -684,7 +709,7 @@ $('red').addEventListener('click',()=>{S.red=!S.red;document.documentElement.cla
 $('mcloud').addEventListener('change',()=>{S.mc=S.mc||{};const v=$('mcloud').value;if(v==='')delete S.mc[mkey()];else S.mc[mkey()]=+v;save();render()});
 function panelSum(){const L=lim();$('limsum').textContent=`${site().name}: min altitude ${L.minalt}°, GO ≤${L.cgo}% cloud, NO-GO >${L.cno}%, gusts ${L.gust} mph, rain ${L.rain}%, cold ${L.cold}°F`;
  $('setsum').textContent=PROF?`${PROF.name||'Your'} profile loaded: ${(PROF.sites||[]).length} sites, ${SCOPES.length} scopes, ${CAMS.length-SMARTCAMS.size} cameras`:'No profile loaded yet: showing the demo site and the generic gear library'}
-const VIEWS=['plan','pack','night','setup'];function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan';document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('cur',a.dataset.tab===v));window.scrollTo(0,0)}
+const VIEWS=['plan','consult','pack','night','logs','setup'];function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'plan';document.querySelectorAll('[data-view]').forEach(e=>e.hidden=e.dataset.view!==v);document.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('cur',a.dataset.tab===v));window.scrollTo(0,0)}
 const goView=v=>{if(location.hash==='#'+v)route();else location.hash=v};window.addEventListener('hashchange',()=>{route();try{render()}catch(e){}});
 
 // ---- Night log v2 (dive-log style). The camera records frames; this records the plan, context and story.
@@ -754,8 +779,8 @@ function nlRender(force){try{nlRender0(force)}catch(e){const b=$('nlbody');if(b)
 function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot');if(ld)ld.innerHTML=NL&&!NL.field.end?' ●<span class="lv"> LIVE</span>':''}
  if(!force&&b.contains(document.activeElement)&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
  if(!NL){$('nlsum').textContent=NLS.length?`No night running. ${NLS.length} saved night${NLS.length>1?'s':''}.`:'No night running.';
-  b.innerHTML=`<p class="note">The camera records the frames. This records what it can't: the plan, the site and filter, the conditions you felt, what happened, and the story of the night.</p><div class="ctl"><button id="nlstart" class="primary big">▶ Start night</button><a href="#plan" class="note" style="align-self:center">or pick a target in Plan and tap Start night there</a></div>`+nlPast();
-  $('nlstart').onclick=nlStart;nlPastWire();return}
+  b.innerHTML=`<p class="note">The camera records the frames. This records what it can't: the plan, the site and filter, the conditions you felt, what happened, and the story of the night.</p><div class="ctl"><button id="nlstart" class="primary big">▶ Start night</button><a href="#plan" class="note" style="align-self:center">or pick a target in Plan and tap Start night there</a></div>${NLS.length?`<p class="note">Your saved nights are in <a href="#logs">5 · Logs</a>.</p>`:''}`;
+  $('nlstart').onclick=nlStart;try{lgRender();navRender()}catch(e){}return}
  const p=NL.plan,f=NL.field,w=NL.wrapup,r=p.rig,c=p.calibration,cd=f.conditions;
  const el=Math.round(((f.end?Date.parse(f.end):Date.now())-Date.parse(f.start))/60000);
  const need=rcNeed(NL),rcN=need.filter(([k])=>!NL.confirmed[k]),miss=rcMissing(NL);
@@ -785,7 +810,7 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
   <div class="nlrow"><div><b>Whole night</b> <span class="note">overall experience</span></div><div class="chips">${[1,2,3,4,5].map(v=>chip('data-rate',v,'★'.repeat(v),w.rating===v)).join('')}</div></div>
   <label>Highlight of the night<textarea id="nlhi" rows="2">${esc(w.highlight)}</textarea></label>
   <label>Lessons for next time<textarea id="nlles" rows="2">${esc(w.lessons)}</textarea></label></div>`:''}
- <div class="chips" style="margin-top:12px">${f.end?'<button id="nlreopen">Resume night</button>':'<button id="nlend" class="primary big">■ End night</button>'}<button id="nlfile" class="${f.end?'primary big':''}">Save log file</button><button id="nldone">${f.end?'Close and keep':'Close'}</button><button id="nldrop">Discard</button></div><p class="note" id="nlmsg"></p>`+nlPast();
+ <div class="chips" style="margin-top:12px">${f.end?'<button id="nlreopen">Resume night</button>':'<button id="nlend" class="primary big">■ End night</button>'}<button id="nlfile" class="${f.end?'primary big':''}">Save log file</button><button id="nldone">${f.end?'Close and keep':'Close'}</button><button id="nldrop">Discard</button></div><p class="note" id="nlmsg"></p>${f.end?'<p class="note">Next: tap <b>Close and keep</b>. The night moves to <a href="#logs">5 · Logs</a>, where you save the file to iCloud Drive › Night Logs.</p>':''}`;
  const up=()=>{nlSave();nlRender(true)};
  b.querySelectorAll('[data-an]').forEach(el=>el.onchange=()=>{p.targets[+el.dataset.an].asiair_name=el.value.trim();nlSave()});
  p.targets.forEach((t,i)=>{b.querySelectorAll(`[data-ts${i}]`).forEach(el=>el.onclick=()=>{t.planned_subs=Math.max(0,(t.planned_subs||0)+(el.getAttribute('data-ts'+i)==='+'?5:-5));up()});
@@ -820,18 +845,18 @@ function nlRender0(force){const b=$('nlbody');if(!b)return;{const ld=$('livedot'
  if($('nlend'))$('nlend').onclick=()=>{f.end=nlNow();up();$('nlbody').scrollIntoView({block:'end'})};
  if($('nlreopen'))$('nlreopen').onclick=()=>{f.end=null;up()};
  $('nlfile').onclick=()=>nlExport(NL);
- $('nldone').onclick=()=>{if(!f.end)f.end=nlNow();NLS.unshift(NL);NL=null;nlSave();nlRender(true)};
+ $('nldone').onclick=()=>{if(!f.end)f.end=nlNow();NLS.unshift(NL);NL=null;nlSave();nlRender(true);goView('logs')};
  let arm=0;$('nldrop').onclick=e=>{if(!arm){arm=1;e.target.textContent='Tap again to discard';return}NL=null;nlSave();nlRender(true)};
- nlPastWire()}
+ try{lgRender();navRender()}catch(e){}}
 function nlPast(){return NLS.length?`<details style="margin-top:14px"><summary>Saved nights (${NLS.length})</summary><ul class="note">${NLS.map((l,i)=>`<li>${esc(l.plan.night)}, ${esc(l.plan.site)}: ${esc(l.plan.targets.map(t=>t.id).join(', ')||'no target')}${l.wrapup&&l.wrapup.rating?' · '+'★'.repeat(l.wrapup.rating):''} <button data-px="${i}">Save file</button> <button data-pd="${i}">Delete</button></li>`).join('')}</ul></details>`:''}
 function nlPastWire(){document.querySelectorAll('[data-px]').forEach(el=>el.onclick=()=>nlExport(NLS[+el.dataset.px]));
  document.querySelectorAll('[data-pd]').forEach(el=>{let arm=0;el.onclick=()=>{if(!arm){arm=1;el.textContent='Tap again to delete';return}NLS.splice(+el.dataset.pd,1);nlSave();nlRender(true)}})}
-async function nlExport(l){const name=nlFile(l),msg=t=>{if($('nlmsg'))$('nlmsg').textContent=t};
+async function nlExport(l){const name=nlFile(l),msg=t=>{for(const id of ['nlmsg','lgmsg'])if($(id))$(id).textContent=t};
  const out=JSON.parse(JSON.stringify(l));try{out.record_missing=rcMissing(nlNorm(JSON.parse(JSON.stringify(l))))}catch(e){}for(const ph of (out.field.photos||[])){try{ph.jpeg_data_url=await pGet(ph.id)}catch(e){}}
  const txt=JSON.stringify(out,null,1);
  try{const file=new File([txt],name,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});msg(`Shared ${name}. Choose "Save to Files" or AirDrop.`);return}}catch(e){if(e&&e.name==='AbortError'){msg('Cancelled.');return}}
- try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();msg(`Saved ${name} to Downloads.`)}catch(e){msg('Saving files is blocked here.')}}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});l.exported={t:new Date().toISOString(),how:'share'};nlSave();try{lgRender()}catch(e){}msg(`Shared ${name}. If you picked Save to Files › iCloud Drive › Night Logs, it is ready for the Mac.`);return}}catch(e){if(e&&e.name==='AbortError'){msg('Cancelled.');return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();l.exported={t:new Date().toISOString(),how:'download'};nlSave();try{lgRender()}catch(e){}msg(`Saved ${name} to Downloads. Move it to iCloud Drive › Night Logs in Files.`)}catch(e){msg('Saving files is blocked here.')}}
 $('det').addEventListener('click',e=>{if(e.target.id==='detgo'&&sel){$('ftgt').value=sel;if(!NL||NL.field.end){if(NL&&NL.field.end){NLS.unshift(NL);NL=null}nlStart()}else if(!NL.plan.targets.some(t=>t.id===sel)){const x=nlTarget(sel);if(x){NL.plan.targets.push(x);NL.field.entries.push({t:nlNow(),kind:'note',text:'Added target '+sel});nlSave()}}nlRender(true);goView('night');return}
  if(e.target.id==='detx'){sel=null;skyI=null;$('tlist').open=true;render();$('tlist').scrollIntoView({block:'start',behavior:'smooth'})}});
 {let qt;$('q').addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(render,150)})}
@@ -854,7 +879,7 @@ function pkCtx(){const F=LAST&&LAST.FS,N=LAST&&LAST.N,sc=SCOPES[+$('scope').valu
  const h=N&&N.dark0&&N.dark1?(N.dark1-(N.dark0-3600000))/3600000:null;// from an hour before full dark (setup) to the end of darkness
  return {F,N,sc,cm,mt,gd,fi,smart,lo,wc,sp,gu,h,away:!!PK.away[site().id]}}
 function pkItems(c){const I=[],add=(g,k,t,why)=>I.push({g,k,t,why});
- const cooled=/pro|air|cool|qhy/i.test(c.cm[0]),air=/air/i.test(c.cm[0]),oag=c.gd&&c.gd[1]===0;
+ const cooled=/pro|air|cool|qhy/i.test(c.cm[0]),air=/air/i.test(c.cm[0]),oag=c.gd&&c.gd[1]===0,gin=c.gd&&c.gd[1]<0;
  if(c.smart){add('Rig','sc:'+c.sc[0],c.sc[0]+', charged','the scope you planned');add('Rig','tri','Tripod (and level)','');add('Rig','app','Phone or tablet with its app, charged','');add('Rig','pb','Power bank and USB-C cable','for a long night on its own battery')}
  else{const cw=!/no counterweight/i.test(c.mt[0]);
   add('Mount','mt:'+c.mt[0],c.mt[0]+' head','the mount you planned');add('Mount','tri','Tripod or pier, and a level','');
@@ -865,7 +890,7 @@ function pkItems(c){const I=[],add=(g,k,t,why)=>I.push({g,k,t,why});
   if(/reducer|flattener|corrector|\+ ?cc\b|\d\.\d+x/i.test(c.sc[0]))add('Optics','red','Reducer or corrector, with its spacers','backspacing matters: bring the exact spacers');
   add('Optics','dew','Dew shield, heater strap(s) and controller',c.sp!=null&&c.sp<=4?'dew is likely tonight':'');
   add('Optics','foc','Focus aid (Bahtinov mask) or focuser motor and cable','');
-  if(oag)add('Optics','oag','Off-axis guider, guide camera and spacers','');else add('Optics','gs:'+c.gd[0],c.gd[0]+' and guide camera','guiding');
+  if(oag)add('Optics','oag','Off-axis guider, guide camera and spacers','');else if(!gin)add('Optics','gs:'+c.gd[0],c.gd[0]+' and guide camera','guiding');
   add('Imaging','cm:'+c.cm[0],c.cm[0],'the camera you planned');
   if(FK(c.fi)!=='none')add('Imaging','fi:'+FILTS[c.fi],FILTS[c.fi]+(FSZ(c.fi)!=='built-in'?` (${FSZ(c.fi)}″), in the drawer or on the camera`:''),'the filter you planned');
   if(!air)add('Imaging','ctl','ASIAIR or capture computer, and its power cable','');
@@ -884,7 +909,7 @@ function pkItems(c){const I=[],add=(g,k,t,why)=>I.push({g,k,t,why});
  return I}
 function pkPower(c){if(c.smart)return {smart:true};
  const air=/air/i.test(c.cm[0]),oag=c.gd&&c.gd[1]===0,dev=[['cam','Camera',1],['mount','Mount',1]];
- if(!air)dev.push(['ctrl','ASIAIR / computer',1]);dev.push(['guide','Guide camera',1],['dew','Dew heater straps',oag?1:2],['tab','Tablet charging',PK.tabon?1:0]);
+ if(!air)dev.push(['ctrl','ASIAIR / computer',1]);if(!(c.gd&&c.gd[1]<0))dev.push(['guide','Guide camera',1]);dev.push(['dew','Dew heater straps',c.gd&&c.gd[1]<=0?1:2],['tab','Tablet charging',PK.tabon?1:0]);
  const hrs=c.h,rows=dev.map(([k,l,n])=>({k,l,n,w:pkW(k)*n})),oth=PK.other.filter(o=>o.on);
  const w=rows.reduce((a,r)=>a+r.w,0)+oth.reduce((a,o)=>a+(+o.w||0),0);
  const need=hrs?w*hrs:null,nom=PK.bat.reduce((a,b)=>a+(+b.wh||0)*(+b.qty||1),0);
@@ -978,16 +1003,38 @@ function cBrief(){const st=site(),L=lim(),N=LAST&&LAST.N,F=LAST&&LAST.FS,sc=SCOP
   packing:pkStatus(),
   lessons_from_logs:lessons.slice(-15),
   recent_nights:NLS.slice(0,5).map(l=>({night:l.plan.night,site:l.plan.site,targets:l.plan.targets.map(t=>t.id),rating:l.wrapup&&l.wrapup.rating,highlight:l.wrapup&&l.wrapup.highlight||''}))}}
-function consRender(){const b=$('consbox');if(!b)return;if(b.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;const k=pkKey(),a=CONS[k],u=consUrl();
- b.innerHTML=`<div class="ctl" style="margin-top:10px"><button id="consask" class="primary">Ask your consultant</button>${u?`<a id="consopen" href="${esc(u)}" target="_blank" rel="noopener" class="pill" style="display:inline-flex;align-items:center;min-height:44px">Open consultant ›</a>`:''}<span class="note" id="consmsg"></span></div>
- ${a?`<details class="consadv"><summary>Consultant advice for this night <span class="note">(${esc(new Date(a.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))})</span></summary><div class="conspre">${esc(a.text)}</div><div class="ctl"><button id="consedit">Replace</button><button id="consdel">Remove</button></div></details>`:''}
- <div id="conspaste" ${a?'hidden':''}><label>Paste the advice here to keep it with this night<textarea id="constext" rows="3" placeholder="Copy advice in the consultant, then paste"></textarea></label><button id="conskeep">Keep with this night</button></div>`;
- $('consask').onclick=async()=>{const txt=JSON.stringify(cBrief());let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+function consRender(){const b=$('consbox');if(!b)return;const k=pkKey(),a=CONS[k],u=consUrl();
+ const cl=$('consline');if(cl)cl.innerHTML=`<a href="#consult">${a?'✓ Consultant advice kept for this night':'Consultant: optional advice for this night'} →</a>`;
+ if(b.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA')return;
+ b.innerHTML=`<ol class="flow"><li class="${a?'done':''}"><b>Send tonight’s plan.</b> ${u?`<a id="consask" class="btn primary" href="${esc(u)}" target="_blank" rel="noopener">Copy plan and open consultant</a>`:`<button id="consask" class="primary">Copy tonight’s plan</button><span class="note"> Add your consultant link in <a href="#setup">Setup</a> to open it in one tap.</span>`}<span class="note" id="consmsg"></span></li>
+ <li class="${a?'done':''}"><b>In the consultant, paste.</b> <span class="note">It remembers your experience level and answers right away.</span></li>
+ <li class="${a?'done':''}"><b>Tap “Copy advice” there, come back, and paste it below.</b> <span class="note">It is kept with this night and goes into the night log.</span></li></ol>
+ ${a?`<div class="conspre">${esc(a.text)}</div><p class="note">Kept ${esc(new Date(a.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} for ${esc(site().name)}, ${esc($('date').value)}.</p><div class="ctl"><button id="consedit">Replace</button><button id="consdel">Remove</button></div>`:''}
+ <div id="conspaste" ${a?'hidden':''}><label>Paste the advice here<textarea id="constext" rows="4" placeholder="Paste the consultant’s advice"></textarea></label><button id="conskeep" class="primary">Keep with this night</button></div>
+ <details style="margin-top:12px"><summary>Why the consultant opens in Claude</summary><p class="note">This planner is a public web page, and only a page inside Claude can ask Claude without a paid API key and a server. So the planner works out the sky and the forecast, and the consultant page in your Claude account gives the advice from those numbers. Your location is sent at town level only.</p></details>`;
+ const copy=async()=>{const txt=JSON.stringify(cBrief());let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
   if(!ok){try{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e){}}
-  $('consmsg').textContent=ok?(u?'Tonight’s numbers are copied. Open the consultant and paste.':'Tonight’s numbers are copied. Open your consultant page and paste. (Add its link in Setup to get a button here.)'):'Copying was blocked here.'};
- $('conskeep').onclick=()=>{const v=$('constext').value.trim();if(!v)return;CONS[k]={text:v,t:new Date().toISOString()};consSave();if(NL&&!NL.field.end&&NL.plan.night===$('date').value){NL.plan.consult=CONS[k];nlSave()}consRender()};
+  $('consmsg').textContent=ok?' Copied. Paste it in the consultant.':' Copying was blocked here.';return ok};
+ $('consask').onclick=()=>{copy()};
+ $('conskeep').onclick=()=>{const v=$('constext').value.trim();if(!v)return;CONS[k]={text:v,t:new Date().toISOString()};consSave();if(NL&&!NL.field.end&&NL.plan.night===$('date').value){NL.plan.consult=CONS[k];nlSave()}consRender();navRender()};
  if($('consedit'))$('consedit').onclick=()=>{$('conspaste').hidden=false;$('constext').value=a.text;$('constext').focus()};
  if($('consdel')){let arm=0;$('consdel').onclick=e=>{if(!arm){arm=1;e.target.textContent='Tap again to remove';return}delete CONS[k];consSave();consRender()}}}
+// ---- Logs tab: every saved night, whether its file was saved, and where it goes next
+function lgRender(){const b=$('lgbody');if(!b)return;const un=NLS.filter(l=>!l.exported).length;
+ const ld=$('logdot');if(ld)ld.textContent=un?` •${un}`:'';
+ $('lgsum').textContent=NLS.length?`${NLS.length} night${NLS.length>1?'s':''} on this device${un?`, ${un} not saved as a file yet`:', all saved as files'}`:'No saved nights yet';
+ b.innerHTML=`<div class="howlog"><b>Where your logs go</b><ol><li>When you end a night and tap <b>Close and keep</b>, it is kept here, on this device.</li><li>Tap <b>Save log file</b>. In the share sheet choose <b>Save to Files</b> › <b>iCloud Drive</b> › <b>Night Logs</b> › <b>Save</b>.</li><li>On the Mac, the story tools read that folder and match the log to your pictures.</li></ol><p class="note">Logs kept in the Home Screen app and in Safari are separate. Use the same one each night.</p></div>
+ ${NLS.length?`<ul class="lglist">${NLS.map((l,i)=>`<li class="${l.exported?'':'unsaved'}"><div><b>${esc(l.plan.night)}</b> · ${esc(l.plan.site)} · ${esc(l.plan.targets.map(t=>t.id).join(', ')||'no target')}${l.wrapup&&l.wrapup.rating?' · '+'★'.repeat(l.wrapup.rating):''}<br><span class="note">${l.exported?`✓ File ${l.exported.how==='share'?'shared':'saved'} ${esc(new Date(l.exported.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}`:'<span class="warn">Not saved as a file yet</span>'}${(()=>{try{const m=rcMissing(l);return m.length?` · not recorded: ${esc(m.join(', '))}`:''}catch(e){return ''}})()}</span></div><div class="chips">${(()=>{try{return rcMissing(l).length?`<button data-pf="${i}">Fill in missing</button>`:''}catch(e){return ''}})()}<button data-px="${i}" class="${l.exported?'':'primary'}">Save log file</button><button data-pd="${i}">Delete</button></div></li>`).join('')}</ul>`:'<p class="note">Nights you close in 4 Night appear here.</p>'}<p class="note" id="lgmsg"></p>`;
+ nlPastWire();
+ b.querySelectorAll('[data-pf]').forEach(el=>el.onclick=()=>{if(NL&&!NL.field.end){$('lgmsg').textContent='A night is running. End it first, then fill in this one.';return}if(NL)NLS.unshift(NL);const i=+el.dataset.pf+(NL?1:0);NL=NLS.splice(i,1)[0];delete NL.exported;nlSave();nlRender(true);goView('night')})}
+// ---- step-to-step: one clear next step at the bottom of each tab
+function navRender(){const run=NL&&!NL.field.end,ended=NL&&NL.field.end,set=(id,h)=>{const e=$(id);if(e)e.innerHTML=h};
+ const nx=(href,label,sub,primary=true)=>`<a class="nx${primary?' primary':''}" href="${href}"><span>Next</span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</a>`;
+ set('nx-plan',nx('#consult','2 · Ask the consultant','optional advice on this plan')+nx('#pack','Skip to 3 · Pack','',false));
+ set('nx-consult',nx('#pack','3 · Pack','check you have what this night needs'));
+ set('nx-pack',run||ended?nx('#night','4 · Night log','your night is already running'):`<button class="nx primary" id="nxstart"><span>Next</span><b>4 · Start the night</b><small>at the scope: confirm the rig, log as you go</small></button>`);
+ if($('nxstart'))$('nxstart').onclick=()=>{nlStart();goView('night')};
+ const h=$('howto');if(h){h.hidden=!!S.howto;if(!S.howto){h.innerHTML=`<b>How it works</b><ol><li><b>Plan</b> the night</li><li><b>Consult</b> (optional)</li><li><b>Pack</b></li><li><b>Night</b> log at the scope</li><li><b>Logs</b>: save the file to iCloud Drive › Night Logs</li></ol><button id="howok">Got it</button>`;$('howok').onclick=()=>{S.howto=1;save();navRender()}}}}
 syncSee();loadLim();render();fetchFC(false);
 if(!location.hash)history.replaceState(null,'',PROF?'#plan':'#setup');route();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
